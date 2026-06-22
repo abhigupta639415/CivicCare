@@ -1,0 +1,69 @@
+import { useEffect, useState } from "react";
+import DashboardLayout from "../../components/DashboardLayout";
+import { useAuth } from "../../context/AuthContext";
+import { getIssues, updateIssueStatus } from "../../api/mockApi";
+import { Loading, EmptyState } from "../../components/IssueCard";
+import { StatusBadge, PriorityBadge } from "../../components/Badges";
+import IssueDetailModal from "../../components/IssueDetailModal";
+
+const STATUS_OPTIONS = ["Assigned", "In Progress", "Resolved"];
+
+export default function WorkerTasks({ role = "electrician", title = "My Tasks", subtitle = "" }) {
+  const { user } = useAuth();
+  const [issues, setIssues] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  async function refresh() {
+    const all = await getIssues({ assignedTo: user.name });
+    setIssues(all.filter((i) => i.status !== "Resolved"));
+  }
+
+  useEffect(() => { refresh(); }, [user.name]);
+
+  async function handleUpdateStatus(id, newStatus, note) {
+    await updateIssueStatus(id, newStatus, note);
+    await refresh();
+    setSelected(null);
+  }
+
+  return (
+    <DashboardLayout title={title} subtitle={subtitle || "Active jobs assigned to you"}>
+      {!issues ? (
+        <Loading />
+      ) : issues.length === 0 ? (
+        <EmptyState icon="🎉" text="No active tasks right now. Great job!" />
+      ) : (
+        <div className="panel" style={{ padding: 0 }}>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr><th>ID</th><th>Issue</th><th>Location</th><th>Priority</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {issues.map((i) => (
+                  <tr key={i.id}>
+                    <td>{i.id}</td>
+                    <td>{i.title}</td>
+                    <td>{i.location}</td>
+                    <td><PriorityBadge priority={i.priority} /></td>
+                    <td><StatusBadge status={i.status} /></td>
+                    <td><button className="btn btn-outline btn-sm" onClick={() => setSelected(i)}>Open</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {selected && (
+        <IssueDetailModal
+          issue={selected}
+          onClose={() => setSelected(null)}
+          statusOptions={STATUS_OPTIONS}
+          onUpdateStatus={handleUpdateStatus}
+        />
+      )}
+    </DashboardLayout>
+  );
+}
