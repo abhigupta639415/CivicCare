@@ -4,8 +4,8 @@
   "description": "Report potholes, garbage, water leaks, drainage, and streetlight issues in Ranchi, Jharkhand (SIH25031).",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F6F8FA",
-  "theme_color": "#0A3540",
+  "background_color": "#F8FAFC",
+  "theme_color": "#111827",
   "icons": [
     {
       "src": "/icon.svg",

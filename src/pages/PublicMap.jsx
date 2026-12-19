@@ -5,7 +5,7 @@ import L, { createClusterGroup, createHeatLayer } from "../lib/leaflet";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
 import { CATEGORIES, DEPARTMENTS, getPublicIssues, toggleUpvote } from "../api";
-import { RANCHI_CENTER, getIssueMarkerIcon } from "../utils/leafletIcons";
+import { RANCHI_CENTER, getIssueMarkerIcon, getMapPalette } from "../utils/leafletIcons";
 import { EmptyState, Loading } from "../components/IssueCard";
 import { StatusBadge, PriorityBadge } from "../components/Badges";
 import { getRoleHome } from "../utils/roles";
@@ -70,11 +70,12 @@ function HeatLayer({ issues }) {
         return [i.location?.lat ?? i.lat, i.location?.lng ?? i.lng, weight];
       });
 
+    const palette = getMapPalette();
     const layer = createHeatLayer(points, {
       radius: 28,
       blur: 18,
       maxZoom: 16,
-      gradient: { 0.25: "#0E5E6F", 0.55: "#E8A33D", 0.85: "#B91C1C", 1.0: "#7F1D1D" },
+      gradient: { 0.25: palette.progress, 0.55: palette.medium, 0.85: palette.high, 1.0: palette.critical },
     });
     map.addLayer(layer);
     return () => {
@@ -210,11 +211,11 @@ export default function PublicMap() {
         )}
 
         <div className="map-legend" aria-label="Map marker legend">
-          <span><i style={{ background: "#7F1D1D" }} /> Critical</span>
-          <span><i style={{ background: "#B91C1C" }} /> High</span>
-          <span><i style={{ background: "#B45309" }} /> Medium / Pending</span>
-          <span><i style={{ background: "#1D4ED8" }} /> In Progress</span>
-          <span><i style={{ background: "#15803D" }} /> Resolved</span>
+          <span><i className="legend-swatch legend-critical" /> Critical</span>
+          <span><i className="legend-swatch legend-high" /> High</span>
+          <span><i className="legend-swatch legend-medium" /> Medium / Pending</span>
+          <span><i className="legend-swatch legend-progress" /> In Progress</span>
+          <span><i className="legend-swatch legend-resolved" /> Resolved</span>
           <span className="muted-sm" style={{ marginLeft: "auto" }}>
             Showing {issues ? issues.length : 0} public reports
           </span>
