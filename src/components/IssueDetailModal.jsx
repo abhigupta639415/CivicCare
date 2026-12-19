@@ -193,7 +193,7 @@ export default function IssueDetailModal({
         <SlaBadge issue={issue} />
         <span className="badge badge-neutral">Reported by: {issue.reportedBy}</span>
         {issue.assignedTo && <span className="badge badge-neutral">Assigned: {issue.assignedTo}</span>}
-        {issue.isFlagged && <span className="badge status-danger">Flagged</span>}
+        {issue.isFlagged && <span className="badge pill-danger">Flagged</span>}
         {onUpvote && (
           <button
             type="button"

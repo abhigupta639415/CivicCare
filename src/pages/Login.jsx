@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  Camera,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Map as MapIcon,
+  Route,
+  AlertCircle,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { USE_MOCK, getPublicIssues } from "../api";
 import { getRoleHome } from "../utils/roles";
 import AppShell from "../components/AppShell";
+import BrandMark from "../components/BrandMark";
 import FormField from "../components/FormField";
 
 const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === "true";
@@ -54,28 +64,17 @@ export default function Login() {
     };
   }, []);
 
-  // Load real public stats if available; hide stat tiles otherwise.
+  // Load real public stats if available; hide stat badge otherwise.
   useEffect(() => {
     let active = true;
     getPublicIssues()
       .then((list) => {
         if (!active || !Array.isArray(list) || list.length === 0) return;
         const reported = list.length;
-        const resolvedList = list.filter((i) => i.status === "Resolved");
-        const resolved = resolvedList.length;
-        const avgHours = resolvedList.length
-          ? Math.round(
-              resolvedList.reduce((sum, i) => {
-                const end = i.resolutionProof?.resolvedAt || i.updatedAt || i.createdAt;
-                return sum + Math.max(0, new Date(end) - new Date(i.createdAt)) / 3600000;
-              }, 0) / resolvedList.length
-            )
-          : null;
-        setPublicStats({ reported, resolved, avgHours });
+        const resolved = list.filter((i) => i.status === "Resolved").length;
+        setPublicStats({ reported, resolved });
       })
-      .catch(() => {
-        // Keep tiles hidden if API is unavailable
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -124,156 +123,168 @@ export default function Login() {
 
   return (
     <AppShell>
-      <div className="auth-grid">
-        {/* Left: Official Mission Panel */}
-        <section className="mission-panel" aria-labelledby="mission-heading">
-          <h1 id="mission-heading">{t("missionTitle")}</h1>
-          <p className="muted-sm" style={{ fontSize: "0.95rem", marginBottom: "1rem" }}>
-            {t("tagline")}
-          </p>
-          <ul className="mission-list">
-            <li>{t("missionBenefit1")}</li>
-            <li>{t("missionBenefit2")}</li>
-            <li>{t("missionBenefit3")}</li>
-          </ul>
+      <div className="auth-split">
+        {/* Left: Calm Deep-Teal Hero Panel */}
+        <section className="auth-hero" aria-labelledby="mission-heading">
+          <div className="auth-hero-brand">
+            <BrandMark size={36} inverted />
+            <span>{t("appName")}</span>
+          </div>
 
           {publicStats && (
-            <div className="mission-stats" aria-label="Portal statistics">
-              <div className="mission-stat">
-                <div className="ms-val">{publicStats.reported}</div>
-                <div className="ms-label">{t("statReported")}</div>
-              </div>
-              <div className="mission-stat">
-                <div className="ms-val">{publicStats.resolved}</div>
-                <div className="ms-label">{t("statResolved")}</div>
-              </div>
-              {publicStats.avgHours !== null && (
-                <div className="mission-stat">
-                  <div className="ms-val">{t("hoursUnit", { count: publicStats.avgHours })}</div>
-                  <div className="ms-label">{t("statAvgTime")}</div>
-                </div>
-              )}
+            <div className="hero-accent-badge">
+              {publicStats.reported} {t("statReported")} · {publicStats.resolved} {t("statResolved")}
             </div>
           )}
 
-          <Link to="/map" className="btn btn-outline btn-sm">
-            <span aria-hidden="true">⌖</span> {t("exploreMap")}
-          </Link>
+          <h1 id="mission-heading" className="auth-hero-title">
+            {t("missionTitle")}
+          </h1>
+
+          <ul className="auth-feature-list">
+            <li>
+              <Camera size={20} strokeWidth={1.75} aria-hidden="true" className="feat-icon" />
+              <span>{t("missionBenefit1")}</span>
+            </li>
+            <li>
+              <Route size={20} strokeWidth={1.75} aria-hidden="true" className="feat-icon" />
+              <span>{t("missionBenefit2")}</span>
+            </li>
+            <li>
+              <CheckCircle2 size={20} strokeWidth={1.75} aria-hidden="true" className="feat-icon" />
+              <span>{t("missionBenefit3")}</span>
+            </li>
+          </ul>
+
+          <div>
+            <Link to="/map" className="btn btn-hero-outline">
+              <MapIcon size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t("exploreMap")}</span>
+            </Link>
+          </div>
         </section>
 
-        {/* Right: Sign In / Sign Up Form Card */}
-        <section className="auth-card" aria-labelledby="auth-form-heading">
-          <h2 id="auth-form-heading">
-            {mode === "login" ? t("signIn") : t("createAccount")}
-          </h2>
-          <p className="subtitle">
-            {mode === "login" ? t("signInSubtitle") : t("signUpSubtitle")}
-          </p>
+        {/* Right: Centered Form Card (max-width 420px) */}
+        <section className="auth-form-pane" aria-labelledby="auth-form-heading">
+          <div className="auth-card">
+            <h2 id="auth-form-heading">
+              {mode === "login" ? t("signIn") : t("createAccount")}
+            </h2>
+            <p className="subtitle">
+              {mode === "login" ? t("signInSubtitle") : t("signUpSubtitle")}
+            </p>
 
-          {connecting && (
-            <div className="server-status" role="status" aria-live="polite">
-              {t("connectingServer")}
-            </div>
-          )}
+            {connecting && (
+              <div className="server-status" role="status" aria-live="polite">
+                {t("connectingServer")}
+              </div>
+            )}
 
-          {error && (
-            <div className="error-banner" role="alert" aria-live="assertive">
-              {error}
-            </div>
-          )}
+            {error && (
+              <div className="error-banner" role="alert" aria-live="assertive">
+                <AlertCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <form onSubmit={handleSubmit} noValidate>
-            {mode === "signup" && (
-              <FormField id="auth-name" label={t("fullName")} required error={fieldErrors.name}>
+            <form onSubmit={handleSubmit} noValidate>
+              {mode === "signup" && (
+                <FormField id="auth-name" label={t("fullName")} required error={fieldErrors.name}>
+                  <input
+                    id="auth-name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={form.name}
+                    onChange={(e) => update("name", e.target.value)}
+                  />
+                </FormField>
+              )}
+
+              <FormField id="auth-email" label={t("email")} required error={fieldErrors.email}>
                 <input
-                  id="auth-name"
-                  type="text"
-                  autoComplete="name"
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
                   required
-                  value={form.name}
-                  onChange={(e) => update("name", e.target.value)}
+                  value={form.email}
+                  onChange={(e) => update("email", e.target.value)}
                 />
               </FormField>
-            )}
 
-            <FormField id="auth-email" label={t("email")} required error={fieldErrors.email}>
-              <input
-                id="auth-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={form.email}
-                onChange={(e) => update("email", e.target.value)}
-              />
-            </FormField>
-
-            <FormField id="auth-password" label={t("password")} required error={fieldErrors.password}>
-              <div className="password-input-wrap">
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  required
-                  value={form.password}
-                  onChange={(e) => update("password", e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="password-toggle-btn"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? t("hidePasswordShort") : t("showPasswordShort")}
-                </button>
-              </div>
-            </FormField>
-
-            <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? t("pleaseWait") : mode === "login" ? t("signIn") : t("createAccount")}
-            </button>
-          </form>
-
-          <p className="toggle-link">
-            {mode === "login" ? (
-              <>
-                {t("noAccount")}{" "}
-                <button
-                  type="button"
-                  className="link-inline"
-                  onClick={() => { setMode("signup"); setError(""); setFieldErrors({}); }}
-                >
-                  {t("signUp")}
-                </button>
-              </>
-            ) : (
-              <>
-                {t("haveAccount")}{" "}
-                <button
-                  type="button"
-                  className="link-inline"
-                  onClick={() => { setMode("login"); setError(""); setFieldErrors({}); }}
-                >
-                  {t("signIn")}
-                </button>
-              </>
-            )}
-          </p>
-
-          {mode === "login" && SHOW_DEMO && (
-            <div className="demo-accounts">
-              <strong style={{ display: "block", marginBottom: 4, color: "var(--text)" }}>
-                {t("demoAccessTitle")}
-              </strong>
-              <p style={{ margin: "0 0 6px" }}>{t("demoAccessNote")}</p>
-              {DEMO_ACCOUNTS.map((d) => (
-                <div className="row" key={d.email}>
-                  <span>{t(d.roleKey)}</span>
-                  <b>{d.email}</b>
+              <FormField id="auth-password" label={t("password")} required error={fieldErrors.password}>
+                <div className="password-input-wrap">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    required
+                    value={form.password}
+                    onChange={(e) => update("password", e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span>{showPassword ? t("hidePasswordShort") : t("showPasswordShort")}</span>
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
+              </FormField>
+
+              <button type="submit" className="btn btn-primary" disabled={loading}>
+                {loading ? t("pleaseWait") : mode === "login" ? t("signIn") : t("createAccount")}
+              </button>
+            </form>
+
+            <p className="toggle-link">
+              {mode === "login" ? (
+                <>
+                  {t("noAccount")}{" "}
+                  <button
+                    type="button"
+                    className="link-inline"
+                    onClick={() => { setMode("signup"); setError(""); setFieldErrors({}); }}
+                  >
+                    {t("signUp")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {t("haveAccount")}{" "}
+                  <button
+                    type="button"
+                    className="link-inline"
+                    onClick={() => { setMode("login"); setError(""); setFieldErrors({}); }}
+                  >
+                    {t("signIn")}
+                  </button>
+                </>
+              )}
+            </p>
+
+            {mode === "login" && SHOW_DEMO && (
+              <div className="demo-accounts">
+                <strong style={{ display: "block", marginBottom: 4, color: "var(--text)" }}>
+                  {t("demoAccessTitle")}
+                </strong>
+                <p style={{ margin: "0 0 8px" }}>{t("demoAccessNote")}</p>
+                {DEMO_ACCOUNTS.map((d) => (
+                  <div className="row" key={d.email}>
+                    <span>{t(d.roleKey)}</span>
+                    <code>{d.email}</code>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </AppShell>

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Contrast, Moon, Sun } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -14,10 +15,10 @@ export default function UtilityBar() {
         </a>
 
         <div className="utility-controls">
-          <div className="utility-group" role="group" aria-label={t("textSize")}>
+          <div className="pill-group" role="group" aria-label={t("textSize")}>
             <button
               type="button"
-              className={`util-btn ${fontScale === "sm" ? "active" : ""}`}
+              className={`pill-btn ${fontScale === "sm" ? "active" : ""}`}
               onClick={() => setFontScale("sm")}
               aria-label={t("decreaseText")}
               aria-pressed={fontScale === "sm"}
@@ -26,7 +27,7 @@ export default function UtilityBar() {
             </button>
             <button
               type="button"
-              className={`util-btn ${fontScale === "md" ? "active" : ""}`}
+              className={`pill-btn ${fontScale === "md" ? "active" : ""}`}
               onClick={() => setFontScale("md")}
               aria-label={t("defaultText")}
               aria-pressed={fontScale === "md"}
@@ -35,7 +36,7 @@ export default function UtilityBar() {
             </button>
             <button
               type="button"
-              className={`util-btn ${fontScale === "lg" ? "active" : ""}`}
+              className={`pill-btn ${fontScale === "lg" ? "active" : ""}`}
               onClick={() => setFontScale("lg")}
               aria-label={t("increaseText")}
               aria-pressed={fontScale === "lg"}
@@ -46,22 +47,27 @@ export default function UtilityBar() {
 
           <button
             type="button"
-            className={`util-btn ${contrast === "high" ? "active" : ""}`}
+            className={`pill-toggle ${contrast === "high" ? "active" : ""}`}
             onClick={toggleContrast}
             aria-pressed={contrast === "high"}
           >
-            ◐ {contrast === "high" ? t("highContrastOn") : t("highContrastOff")}
+            <Contrast size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>{contrast === "high" ? t("highContrastOn") : t("highContrastOff")}</span>
           </button>
 
           <button
             type="button"
-            className="util-btn"
+            className="pill-toggle"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? t("switchToLight") : t("switchToDark")}
             aria-pressed={theme === "dark"}
           >
-            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>{" "}
-            {theme === "dark" ? t("lightMode") : t("darkMode")}
+            {theme === "dark" ? (
+              <Sun size={14} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Moon size={14} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>{theme === "dark" ? t("lightMode") : t("darkMode")}</span>
           </button>
 
           <LanguageSwitcher />

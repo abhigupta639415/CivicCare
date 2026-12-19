@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertCircle } from "lucide-react";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -18,18 +19,16 @@ export default class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="portal-shell">
-          <div className="tricolor-strip" aria-hidden="true">
-            <span className="band-saffron" />
-            <span className="band-white" />
-            <span className="band-green" />
-          </div>
           <main className="portal-main">
             <div className="portal-container" style={{ maxWidth: 520, textAlign: "center" }}>
-              <div className="panel" style={{ borderTop: "4px solid var(--danger)" }}>
-                <h1 style={{ fontSize: "1.4rem", margin: "0 0 8px", color: "var(--danger-text)" }}>
+              <div className="panel">
+                <div className="empty-icon-wrap danger" aria-hidden="true">
+                  <AlertCircle size={24} strokeWidth={1.75} />
+                </div>
+                <h1 style={{ fontSize: "1.5rem", margin: "0 0 8px", color: "var(--text)" }}>
                   Something went wrong
                 </h1>
-                <p className="muted-sm" style={{ marginBottom: 18 }}>{this.state.message}</p>
+                <p className="muted-sm" style={{ marginBottom: 20 }}>{this.state.message}</p>
                 <button
                   type="button"
                   className="btn btn-primary"

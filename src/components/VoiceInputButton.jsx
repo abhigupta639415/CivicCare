@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Mic, Square } from "lucide-react";
 
 const SpeechRecognition =
   typeof window !== "undefined"
@@ -89,7 +90,17 @@ export default function VoiceInputButton({ onTranscript, disabled = false }) {
         onClick={toggleListen}
         disabled={disabled}
       >
-        {listening ? "⏹ Stop Recording" : "🎤 Voice Note"}
+        {listening ? (
+          <>
+            <Square size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Stop Recording</span>
+          </>
+        ) : (
+          <>
+            <Mic size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Voice Note</span>
+          </>
+        )}
       </button>
       {notice && <span className="muted-sm">{notice}</span>}
     </div>

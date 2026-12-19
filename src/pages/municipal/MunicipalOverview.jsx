@@ -13,8 +13,8 @@ import { getDashboardStats, getIssues } from "../../api";
 import { Loading } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge, SlaBadge } from "../../components/Badges";
 
-const LIGHT_COLORS = ["#14307A", "#2A5BC0", "#C96A00", "#138808", "#B3261E", "#5C4B99"];
-const DARK_COLORS = ["#5B8DEF", "#7CC4FA", "#FFA94D", "#4CC38A", "#FF8A80", "#B794F6"];
+const LIGHT_COLORS = ["#0E5E6F", "#1D4ED8", "#E8A33D", "#15803D", "#B91C1C", "#5B6675"];
+const DARK_COLORS = ["#3FB8C9", "#60A5FA", "#F0B357", "#4ADE80", "#F87171", "#94A3AB"];
 
 export default function MunicipalOverview() {
   const { theme } = useTheme();
@@ -25,17 +25,17 @@ export default function MunicipalOverview() {
 
   const isDark = theme === "dark";
   const palette = isDark ? DARK_COLORS : LIGHT_COLORS;
-  const gridColor = isDark ? "#243252" : "#DCE2EE";
-  const axisColor = isDark ? "#A3B0CA" : "#55627A";
+  const gridColor = isDark ? "#24343B" : "#E3E7EC";
+  const axisColor = isDark ? "#94A3AB" : "#5B6675";
   const tooltipStyle = {
-    backgroundColor: isDark ? "#111A30" : "#FFFFFF",
-    borderColor: isDark ? "#2A3858" : "#D5DCEA",
-    color: isDark ? "#E8EDF8" : "#1A2233",
-    borderRadius: 6,
+    backgroundColor: isDark ? "#121B1F" : "#FFFFFF",
+    borderColor: isDark ? "#24343B" : "#E3E7EC",
+    color: isDark ? "#E6EDF0" : "#0F172A",
+    borderRadius: 8,
     fontSize: 13,
   };
   const tooltipItemStyle = {
-    color: isDark ? "#E8EDF8" : "#1A2233",
+    color: isDark ? "#E6EDF0" : "#0F172A",
   };
 
   useEffect(() => {
@@ -74,9 +74,9 @@ export default function MunicipalOverview() {
       header: "Overdue",
       render: (r) =>
         r.overdueCount > 0 ? (
-          <span className="badge status-danger">! {r.overdueCount} overdue</span>
+          <span className="badge pill-danger">{r.overdueCount} overdue</span>
         ) : (
-          <span className="badge status-resolved">✓ 0</span>
+          <span className="badge pill-success">0</span>
         ),
     },
     { key: "avgRating", header: "Avg. Rating", render: (r) => (r.avgRating ? `${r.avgRating} / 5` : "—") },

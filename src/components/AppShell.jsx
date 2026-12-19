@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { WifiOff, RefreshCw } from "lucide-react";
 import { createIssue } from "../api";
 import { flushOfflineQueue, getOfflineQueue } from "../utils/offlineQueue";
-import TricolorStrip from "./TricolorStrip";
 import UtilityBar from "./UtilityBar";
 import Header from "./Header";
 import NavBar from "./NavBar";
@@ -53,7 +53,6 @@ export default function AppShell({
 
   return (
     <div className="portal-shell">
-      <TricolorStrip />
       <UtilityBar />
       <Header />
       {!hideNav && <NavBar />}
@@ -61,13 +60,21 @@ export default function AppShell({
 
       {!online && (
         <div className="offline-banner" role="status" aria-live="polite">
-          <div className="portal-container">{t("offlineBanner")}</div>
+          <div className="portal-container offline-inner">
+            <span className="inline-icon-text">
+              <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
+              {t("offlineBanner")}
+            </span>
+          </div>
         </div>
       )}
       {online && queueCount > 0 && (
         <div className="offline-banner info" role="status" aria-live="polite">
           <div className="portal-container offline-inner">
-            <span>{t("queuedCount", { count: queueCount })}</span>
+            <span className="inline-icon-text">
+              <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />
+              {t("queuedCount", { count: queueCount })}
+            </span>
             <button type="button" className="btn btn-primary btn-sm" style={{ width: "auto" }} onClick={syncQueue}>
               {t("syncNow")}
             </button>

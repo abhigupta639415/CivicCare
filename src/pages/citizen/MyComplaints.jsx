@@ -57,8 +57,7 @@ export default function MyComplaints() {
               <button
                 type="button"
                 key={s}
-                className={`btn btn-sm ${filter === s ? "btn-primary" : "btn-outline"}`}
-                style={{ width: "auto" }}
+                className={`filter-pill ${filter === s ? "active" : ""}`}
                 aria-pressed={filter === s}
                 onClick={() => setFilter(s)}
               >

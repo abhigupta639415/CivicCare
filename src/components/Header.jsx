@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHome } from "../utils/roles";
 import BrandMark from "./BrandMark";
@@ -19,7 +20,7 @@ export default function Header() {
     <header className="portal-header">
       <div className="portal-container header-inner">
         <Link to={user ? getRoleHome(user.role) : "/login"} className="header-brand">
-          <BrandMark size={42} />
+          <BrandMark size={38} />
           <div className="header-brand-text">
             <span className="brand-wordmark">{t("appName")}</span>
             <span className="brand-subtitle">{t("portalSubtitle")}</span>
@@ -35,7 +36,8 @@ export default function Header() {
                 <span className="role-chip">{t(`roles.${user.role}`, user.role)}</span>
               </div>
               <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
-                {t("logout")}
+                <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{t("logout")}</span>
               </button>
             </>
           ) : (

@@ -1,3 +1,4 @@
+import { Inbox, MapPin } from "lucide-react";
 import { StatusBadge, PriorityBadge, SlaBadge } from "./Badges";
 
 const FALLBACK_IMG = "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&q=60";
@@ -29,7 +30,10 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
           </h4>
           <StatusBadge status={issue.status} />
         </div>
-        <div className="loc">{locText}</div>
+        <div className="loc">
+          <MapPin size={13} strokeWidth={1.75} aria-hidden="true" />
+          <span>{locText}</span>
+        </div>
         <p className="desc">{issue.description}</p>
         <div className="meta-row">
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -50,7 +54,7 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
             ) : (
               <span className="muted-sm">▲ {issue.upvoteCount ?? issue.upvotes?.length ?? 0}</span>
             )}
-            <span>{issue.id}</span>
+            <span className="mono-id">{issue.id}</span>
           </div>
         </div>
       </div>
@@ -66,15 +70,17 @@ export function Loading({ label = "Loading..." }) {
         <div className="skeleton-card" />
         <div className="skeleton-card" />
       </div>
-      <div className="muted-sm" style={{ textAlign: "center", marginTop: 10 }}>{label}</div>
+      <div className="muted-sm" style={{ textAlign: "center", marginTop: 12 }}>{label}</div>
     </div>
   );
 }
 
-export function EmptyState({ icon = "□", text = "Nothing here yet" }) {
+export function EmptyState({ text = "Nothing here yet" }) {
   return (
     <div className="empty-state">
-      <div className="icon" aria-hidden="true">{icon}</div>
+      <div className="empty-icon-wrap" aria-hidden="true">
+        <Inbox size={24} strokeWidth={1.75} />
+      </div>
       <p>{text}</p>
     </div>
   );

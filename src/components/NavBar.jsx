@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const NAV_BY_ROLE = {
@@ -59,7 +60,7 @@ export default function NavBar() {
           aria-label={t("common.menu")}
           onClick={() => setOpen((v) => !v)}
         >
-          <span aria-hidden="true">{open ? "✕" : "☰"}</span>
+          {open ? <X size={20} strokeWidth={1.75} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.75} aria-hidden="true" />}
           <span>Menu</span>
         </button>
 

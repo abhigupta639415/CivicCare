@@ -87,7 +87,7 @@ export default function AllComplaints() {
       render: (i) => (
         <span style={i.isHidden ? { opacity: 0.65 } : undefined}>
           {i.title}
-          {i.isHidden && <span className="badge status-danger" style={{ marginLeft: 6 }}>Hidden</span>}
+          {i.isHidden && <span className="badge pill-danger" style={{ marginLeft: 6 }}>Hidden</span>}
         </span>
       ),
     },

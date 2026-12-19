@@ -74,7 +74,7 @@ function HeatLayer({ issues }) {
       radius: 28,
       blur: 18,
       maxZoom: 16,
-      gradient: { 0.25: "#14307A", 0.55: "#FF9933", 0.85: "#B3261E", 1.0: "#6E1410" },
+      gradient: { 0.25: "#0E5E6F", 0.55: "#E8A33D", 0.85: "#B91C1C", 1.0: "#7F1D1D" },
     });
     layer.addTo(map);
     return () => {
@@ -167,11 +167,10 @@ export default function PublicMap() {
             <option value="Low">Low</option>
           </select>
 
-          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+          <div className="pill-group" role="group" aria-label="Map view mode" style={{ marginLeft: "auto" }}>
             <button
               type="button"
-              className={`btn btn-sm ${mode === "cluster" ? "btn-primary" : "btn-outline"}`}
-              style={{ width: "auto" }}
+              className={`pill-btn ${mode === "cluster" ? "active" : ""}`}
               aria-pressed={mode === "cluster"}
               onClick={() => setMode("cluster")}
             >
@@ -180,8 +179,7 @@ export default function PublicMap() {
             {isAdmin && (
               <button
                 type="button"
-                className={`btn btn-sm ${mode === "heat" ? "btn-primary" : "btn-outline"}`}
-                style={{ width: "auto" }}
+                className={`pill-btn ${mode === "heat" ? "active" : ""}`}
                 aria-pressed={mode === "heat"}
                 onClick={() => setMode("heat")}
               >
@@ -210,11 +208,11 @@ export default function PublicMap() {
         )}
 
         <div className="map-legend" aria-label="Map marker legend">
-          <span><i style={{ background: "#6E1410" }} /> ▲! Critical</span>
-          <span><i style={{ background: "#B3261E" }} /> ▲ High</span>
-          <span><i style={{ background: "#FF9933" }} /> ◷ Medium / Pending</span>
-          <span><i style={{ background: "#14307A" }} /> ↻ Low / Active</span>
-          <span><i style={{ background: "#138808" }} /> ✓ Resolved</span>
+          <span><i style={{ background: "#7F1D1D" }} /> Critical</span>
+          <span><i style={{ background: "#B91C1C" }} /> High</span>
+          <span><i style={{ background: "#B45309" }} /> Medium / Pending</span>
+          <span><i style={{ background: "#1D4ED8" }} /> In Progress</span>
+          <span><i style={{ background: "#15803D" }} /> Resolved</span>
           <span className="muted-sm" style={{ marginLeft: "auto" }}>
             Showing {issues ? issues.length : 0} public reports
           </span>
@@ -222,7 +220,7 @@ export default function PublicMap() {
       </div>
 
       {selected && (
-        <section className="panel" style={{ borderLeft: "4px solid var(--primary)" }} aria-label="Selected issue details">
+        <section className="panel" aria-label="Selected issue details">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div>
               <h2 style={{ margin: "0 0 6px", fontSize: "1.15rem" }}>{selected.title}</h2>

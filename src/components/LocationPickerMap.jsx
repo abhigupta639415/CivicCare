@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import { Crosshair } from "lucide-react";
 import { createPinIcon, RANCHI_CENTER } from "../utils/leafletIcons";
 import { reverseGeocode } from "../api";
 
-const pinIcon = createPinIcon("#14307A", 34);
+const pinIcon = createPinIcon("#0E5E6F", 34);
 
 function MapRecenter({ center }) {
   const map = useMap();
@@ -76,7 +77,8 @@ export default function LocationPickerMap({ lat, lng, onChange }) {
     <div className="location-picker">
       <div className="location-picker-toolbar">
         <button type="button" className="btn btn-outline btn-sm" onClick={handleUseMyLocation} disabled={locating}>
-          {locating ? "Locating..." : "📍 Use my location"}
+          <Crosshair size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>{locating ? "Locating..." : "Use my location"}</span>
         </button>
         <span className="muted-sm">
           {position[0].toFixed(5)}, {position[1].toFixed(5)} · Tap map or drag pin

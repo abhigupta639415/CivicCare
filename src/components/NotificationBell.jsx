@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Bell } from "lucide-react";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../api";
 
 export default function NotificationBell() {
@@ -59,12 +60,13 @@ export default function NotificationBell() {
         type="button"
         className="notif-btn"
         aria-label={`Notifications (${unread} unread)`}
+        aria-expanded={open}
         onClick={() => {
           setOpen((v) => !v);
           if (!open) load();
         }}
       >
-        🔔
+        <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
         {unread > 0 && <span className="notif-dot">{unread > 9 ? "9+" : unread}</span>}
       </button>
 
@@ -81,7 +83,7 @@ export default function NotificationBell() {
           {loading && items.length === 0 ? (
             <div className="notif-empty">Loading...</div>
           ) : items.length === 0 ? (
-            <div className="notif-empty">You&apos;re all caught up!</div>
+            <div className="notif-empty">You&apos;re all caught up.</div>
           ) : (
             <div className="notif-list">
               {items.map((n) => (
