@@ -9,8 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "i18next": "^27.2.15",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^1.0.1",
+    "leaflet.markercluster": "^2.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-i18next": "^18.0.3",
+    "react-leaflet": "^4.2.1",
     "react-router-dom": "^6.23.0",
     "recharts": "^2.12.0"
   },
