@@ -296,10 +296,32 @@ export async function getMeApi() {
 export async function getIssues(filters = {}) {
   await delay();
   let result = [...issues].filter((i) => !i.isHidden || filters.includeHidden);
-  if (filters.reporterId) result = result.filter((i) => i.reporterId === filters.reporterId);
+  if (filters.reporterId) {
+    if (filters.reporterId === "me") {
+      try {
+        const u = JSON.parse(localStorage.getItem("civiccare_user") || "{}");
+        result = result.filter((i) => i.reporterId === u.id);
+      } catch {
+        // ignore
+      }
+    } else {
+      result = result.filter((i) => i.reporterId === filters.reporterId);
+    }
+  }
   if (filters.department && filters.department !== "All") result = result.filter((i) => i.department === filters.department);
   if (filters.category && filters.category !== "All") result = result.filter((i) => i.category === filters.category);
-  if (filters.assignedTo) result = result.filter((i) => i.assignedTo === filters.assignedTo || i.assignedToId === filters.assignedTo);
+  if (filters.assignedTo) {
+    if (filters.assignedTo === "me") {
+      try {
+        const u = JSON.parse(localStorage.getItem("civiccare_user") || "{}");
+        result = result.filter((i) => i.assignedTo === u.name || i.assignedToId === u.id);
+      } catch {
+        // ignore parse error
+      }
+    } else {
+      result = result.filter((i) => i.assignedTo === filters.assignedTo || i.assignedToId === filters.assignedTo);
+    }
+  }
   if (filters.status && filters.status !== "All") result = result.filter((i) => i.status === filters.status);
   if (filters.priority && filters.priority !== "All") result = result.filter((i) => i.priority === filters.priority);
   return result

@@ -10,8 +10,10 @@ export default function CompletedJobs({ title = "Completed Jobs" }) {
   const [issues, setIssues] = useState(null);
 
   useEffect(() => {
-    getIssues({ assignedTo: user.name, status: "Resolved" }).then(setIssues);
-  }, [user.name]);
+    getIssues({ assignedTo: "me", status: "Resolved" })
+      .then(setIssues)
+      .catch(() => setIssues([]));
+  }, [user.id]);
 
   return (
     <DashboardLayout title={title} subtitle="Jobs you've successfully resolved">

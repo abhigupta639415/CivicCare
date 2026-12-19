@@ -5,7 +5,7 @@ import { Loading, EmptyState } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge } from "../../components/Badges";
 import IssueDetailModal from "../../components/IssueDetailModal";
 
-const STATUS_OPTIONS = ["Pending", "Assigned", "In Progress", "Resolved"];
+const STATUS_OPTIONS = ["Pending", "In Progress", "Resolved"];
 
 export default function AllComplaints() {
   const [issues, setIssues] = useState(null);

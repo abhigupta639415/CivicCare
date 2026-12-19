@@ -24,7 +24,7 @@ export default function MyComplaints() {
       ) : (
         <>
           <div className="filters-row">
-            {["All", "Pending", "Assigned", "In Progress", "Resolved"].map((s) => (
+            {["All", "Pending", "In Progress", "Resolved"].map((s) => (
               <button
                 key={s}
                 className={`btn btn-sm ${filter === s ? "btn-primary" : "btn-outline"}`}

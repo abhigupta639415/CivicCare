@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { loginApi, signupApi } from "../api";
+import { loginApi, signupApi, getMeApi, USE_MOCK } from "../api";
 import { normalizeUser } from "../utils/roles";
 
 const AuthContext = createContext(null);
@@ -9,15 +9,49 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem("civiccare_user");
-    if (stored) {
-      try {
-        setUser(normalizeUser(JSON.parse(stored)));
-      } catch {
-        localStorage.removeItem("civiccare_user");
+    let active = true;
+
+    async function hydrate() {
+      const stored = localStorage.getItem("civiccare_user");
+      const token = localStorage.getItem("civiccare_token");
+
+      if (stored) {
+        try {
+          setUser(normalizeUser(JSON.parse(stored)));
+        } catch {
+          localStorage.removeItem("civiccare_user");
+        }
       }
+
+      if (!USE_MOCK && token) {
+        try {
+          const fresh = await getMeApi();
+          if (active) {
+            setUser(normalizeUser(fresh));
+            localStorage.setItem("civiccare_user", JSON.stringify(normalizeUser(fresh)));
+          }
+        } catch {
+          if (active) {
+            setUser(null);
+            localStorage.removeItem("civiccare_user");
+            localStorage.removeItem("civiccare_token");
+          }
+        }
+      }
+      if (active) setLoading(false);
     }
-    setLoading(false);
+
+    function handleUnauthorized() {
+      setUser(null);
+    }
+
+    window.addEventListener("civiccare:unauthorized", handleUnauthorized);
+    hydrate();
+
+    return () => {
+      active = false;
+      window.removeEventListener("civiccare:unauthorized", handleUnauthorized);
+    };
   }, []);
 
   async function login(email, password) {

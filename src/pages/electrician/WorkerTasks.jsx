@@ -6,16 +6,23 @@ import { Loading, EmptyState } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge } from "../../components/Badges";
 import IssueDetailModal from "../../components/IssueDetailModal";
 
-const STATUS_OPTIONS = ["Assigned", "In Progress", "Resolved"];
+const STATUS_OPTIONS = ["Pending", "In Progress", "Resolved"];
 
 export default function WorkerTasks({ role = "electrician", title = "My Tasks", subtitle = "" }) {
   const { user } = useAuth();
   const [issues, setIssues] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [error, setError] = useState("");
 
   async function refresh() {
-    const all = await getIssues({ assignedTo: user.name });
-    setIssues(all.filter((i) => i.status !== "Resolved"));
+    setError("");
+    try {
+      const all = await getIssues({ assignedTo: "me" });
+      setIssues(all.filter((i) => i.status !== "Resolved"));
+    } catch (err) {
+      setError(err.message);
+      setIssues([]);
+    }
   }
 
   useEffect(() => { refresh(); }, [user.name]);

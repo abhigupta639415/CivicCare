@@ -58,7 +58,7 @@ export default function IssueDetailModal({ issue, onClose, statusOptions, onUpda
               <select value={worker} onChange={(e) => setWorker(e.target.value)} style={{ flex: 1 }}>
                 <option value="">Select worker</option>
                 {assignableWorkers.map((w) => (
-                  <option key={w.id} value={w.name}>{w.name} ({w.role})</option>
+                  <option key={w.id} value={w.id}>{w.name} ({w.role})</option>
                 ))}
               </select>
               <button className="btn btn-primary btn-sm" disabled={saving || !worker} onClick={handleAssign}>
