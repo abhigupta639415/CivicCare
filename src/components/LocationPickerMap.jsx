@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-lea
 import { createPinIcon, RANCHI_CENTER } from "../utils/leafletIcons";
 import { reverseGeocode } from "../api";
 
-const pinIcon = createPinIcon("#2563eb", 34);
+const pinIcon = createPinIcon("#14307A", 34);
 
 function MapRecenter({ center }) {
   const map = useMap();

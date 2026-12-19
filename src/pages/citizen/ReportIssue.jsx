@@ -266,7 +266,7 @@ export default function ReportIssue() {
         <div className="panel" style={{ textAlign: "center", padding: 48 }}>
           <div style={{ fontSize: 44 }}>✅</div>
           <h2>Issue Reported Successfully!</h2>
-          <p style={{ color: "#6b7280", maxWidth: 460, margin: "8px auto 14px" }}>
+          <p style={{ color: "var(--muted)", maxWidth: 460, margin: "8px auto 14px" }}>
             Your complaint <b>{success.id}</b> has been routed to the <b>{success.department}</b> department
             {success.assignedTo ? ` (${success.assignedTo})` : ""}.
           </p>

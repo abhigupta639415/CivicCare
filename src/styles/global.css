@@ -1436,7 +1436,10 @@ table.data-table tr:hover td {
   .portal-nav-link.active { border-bottom-color: rgba(255,255,255,0.12); border-left-color: var(--nav-active-accent); }
   .header-inner { padding-top: var(--space-3); padding-bottom: var(--space-3); }
   .brand-wordmark { font-size: var(--text-lg); }
-  .util-btn, .lang-switch button { min-height: 38px; padding: 0.35rem 0.6rem; }
+  .util-btn, .lang-switch button { min-height: 44px; min-width: 44px; padding: 0.35rem 0.65rem; }
+  .modal-close { min-width: 44px; min-height: 44px; }
+  .toast-close { min-width: 44px; min-height: 44px; }
+  .photo-remove { min-width: 32px; min-height: 32px; }
   .panel { padding: var(--space-4); }
   .modal-body { padding: var(--space-4); }
   .modal-header { padding: var(--space-3) var(--space-4); }
