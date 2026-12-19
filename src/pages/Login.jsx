@@ -224,7 +224,7 @@ export default function Login() {
                   aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {showPassword ? t("hidePasswordShort") : t("showPasswordShort")}
                 </button>
               </div>
             </FormField>

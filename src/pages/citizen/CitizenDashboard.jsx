@@ -47,8 +47,8 @@ export default function CitizenDashboard() {
 
   return (
     <DashboardLayout
-      title={`Welcome, ${user.name.split(" ")[0]}`}
-      subtitle="Track issues you have reported in your ward and verify resolutions"
+      title={t("citizenWelcome", { name: user.name.split(" ")[0] })}
+      subtitle={t("citizenSubtitle")}
     >
       {error && <div className="error-banner" role="alert">{error}</div>}
       {!counts ? (

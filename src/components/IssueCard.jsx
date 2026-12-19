@@ -6,22 +6,30 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
   const imgSrc = issue.images?.[0] || issue.image || FALLBACK_IMG;
   const locText = typeof issue.location === "string" ? issue.location : issue.location?.address || issue.locationText || "Location pending";
   const hasUpvoted = currentUserId && issue.upvotes?.includes(currentUserId);
+
   return (
-    <div
-      className="issue-card"
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
-      style={{ cursor: onClick ? "pointer" : "default" }}
-    >
-      <img src={imgSrc} alt={issue.title} loading="lazy" />
+    <article className="issue-card">
+      {onClick ? (
+        <button type="button" className="issue-card-media-btn" onClick={onClick} aria-label={`Open issue ${issue.id}: ${issue.title}`}>
+          <img src={imgSrc} alt={issue.title} loading="lazy" />
+        </button>
+      ) : (
+        <img src={imgSrc} alt={issue.title} loading="lazy" />
+      )}
       <div className="body">
         <div className="top-row">
-          <h4>{issue.title}</h4>
+          <h4>
+            {onClick ? (
+              <button type="button" className="issue-card-title-btn" onClick={onClick}>
+                {issue.title}
+              </button>
+            ) : (
+              issue.title
+            )}
+          </h4>
           <StatusBadge status={issue.status} />
         </div>
-        <div className="loc">📍 {locText}</div>
+        <div className="loc">{locText}</div>
         <p className="desc">{issue.description}</p>
         <div className="meta-row">
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -33,11 +41,9 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
               <button
                 type="button"
                 className={`upvote-chip ${hasUpvoted ? "active" : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUpvote(issue.id);
-                }}
+                onClick={() => onUpvote(issue.id)}
                 aria-label={`Upvote issue ${issue.id}`}
+                aria-pressed={Boolean(hasUpvoted)}
               >
                 ▲ {issue.upvoteCount ?? issue.upvotes?.length ?? 0}
               </button>
@@ -48,7 +54,7 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -65,10 +71,10 @@ export function Loading({ label = "Loading..." }) {
   );
 }
 
-export function EmptyState({ icon = "📭", text = "Nothing here yet" }) {
+export function EmptyState({ icon = "□", text = "Nothing here yet" }) {
   return (
     <div className="empty-state">
-      <div className="icon">{icon}</div>
+      <div className="icon" aria-hidden="true">{icon}</div>
       <p>{text}</p>
     </div>
   );

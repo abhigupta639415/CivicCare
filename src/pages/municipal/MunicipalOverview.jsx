@@ -34,6 +34,9 @@ export default function MunicipalOverview() {
     borderRadius: 6,
     fontSize: 13,
   };
+  const tooltipItemStyle = {
+    color: isDark ? "#E8EDF8" : "#1A2233",
+  };
 
   useEffect(() => {
     Promise.all([getDashboardStats(), getIssues()])
@@ -84,7 +87,7 @@ export default function MunicipalOverview() {
     { key: "title", header: "Title" },
     { key: "department", header: "Department" },
     { key: "priority", header: "Priority", render: (i) => <PriorityBadge priority={i.priority} /> },
-    { key: "sla", header: "SLA", render: (i) => <SlaBadge issue={i} /> },
+    { key: "sla", header: "SLA", render: (i) => (i.status === "Resolved" ? <span className="muted-sm">—</span> : <SlaBadge issue={i} />) },
     { key: "status", header: "Status", render: (i) => <StatusBadge status={i.status} /> },
     { key: "votes", header: "Votes", render: (i) => `▲ ${i.upvoteCount ?? i.upvotes?.length ?? 0}` },
   ];
@@ -110,12 +113,12 @@ export default function MunicipalOverview() {
           <div className="charts-row">
             <section className="panel" aria-labelledby="dept-chart-h">
               <div className="panel-header"><h2 id="dept-chart-h">Complaints by Department</h2></div>
-              <ResponsiveContainer width="100%" height={260}>
+              <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={stats.departmentChart}>
                   <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: axisColor }} stroke={gridColor} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: axisColor }} stroke={gridColor} />
-                  <Tooltip contentStyle={tooltipStyle} />
+                  <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipItemStyle} />
                   <Bar dataKey="value" fill={palette[0]} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -123,15 +126,23 @@ export default function MunicipalOverview() {
 
             <section className="panel" aria-labelledby="cat-chart-h">
               <div className="panel-header"><h2 id="cat-chart-h">Issue Categories</h2></div>
-              <ResponsiveContainer width="100%" height={260}>
+              <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
-                  <Pie data={stats.categoryChart} dataKey="value" nameKey="name" outerRadius={86} label={{ fontSize: 11, fill: axisColor }}>
+                  <Pie
+                    data={stats.categoryChart}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="42%"
+                    outerRadius={72}
+                    label={{ fontSize: 11, fill: axisColor }}
+                  >
                     {stats.categoryChart.map((_, idx) => (
                       <Cell key={idx} fill={palette[idx % palette.length]} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: 12, color: axisColor }} />
+                  <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipItemStyle} />
+                  <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 12, color: axisColor, paddingTop: 12 }} />
                 </PieChart>
               </ResponsiveContainer>
             </section>

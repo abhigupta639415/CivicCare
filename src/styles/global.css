@@ -875,6 +875,27 @@ img {
   object-fit: cover;
   border-bottom: var(--border-width) solid var(--border);
 }
+.issue-card-media-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.issue-card-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.issue-card-title-btn:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
 .issue-card .body {
   padding: var(--space-4);
   display: flex;
@@ -945,7 +966,7 @@ table.data-table {
 }
 table.data-table th {
   text-align: left;
-  padding: var(--space-3);
+  padding: 0.65rem 0.6rem;
   background: var(--surface-alt);
   color: var(--text);
   font-weight: 700;
@@ -953,7 +974,7 @@ table.data-table th {
   white-space: nowrap;
 }
 table.data-table td {
-  padding: var(--space-3);
+  padding: 0.65rem 0.6rem;
   border-bottom: var(--border-width) solid var(--border);
   vertical-align: middle;
   color: var(--text);
