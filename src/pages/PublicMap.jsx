@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
-import L from "leaflet";
-import "leaflet.markercluster";
-import "leaflet.heat";
+import L, { createClusterGroup, createHeatLayer } from "../lib/leaflet";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
 import { CATEGORIES, DEPARTMENTS, getPublicIssues, toggleUpvote } from "../api";
@@ -24,7 +22,7 @@ function ClusterLayer({ issues, onSelect }) {
   const map = useMap();
 
   useEffect(() => {
-    const group = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48 });
+    const group = createClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48 });
     issues.forEach((issue) => {
       const lat = issue.location?.lat ?? issue.lat;
       const lng = issue.location?.lng ?? issue.lng;
@@ -52,7 +50,9 @@ function ClusterLayer({ issues, onSelect }) {
 
     map.addLayer(group);
     return () => {
-      map.removeLayer(group);
+      if (map.hasLayer(group)) {
+        map.removeLayer(group);
+      }
     };
   }, [issues, map, onSelect]);
 
@@ -70,15 +70,17 @@ function HeatLayer({ issues }) {
         return [i.location?.lat ?? i.lat, i.location?.lng ?? i.lng, weight];
       });
 
-    const layer = L.heatLayer(points, {
+    const layer = createHeatLayer(points, {
       radius: 28,
       blur: 18,
       maxZoom: 16,
       gradient: { 0.25: "#0E5E6F", 0.55: "#E8A33D", 0.85: "#B91C1C", 1.0: "#7F1D1D" },
     });
-    layer.addTo(map);
+    map.addLayer(layer);
     return () => {
-      map.removeLayer(layer);
+      if (map.hasLayer(layer)) {
+        map.removeLayer(layer);
+      }
     };
   }, [issues, map]);
 
@@ -192,7 +194,7 @@ export default function PublicMap() {
         {!issues ? (
           <Loading label="Loading Ranchi issue map..." />
         ) : (
-          <div className="map-box" style={{ height: 500 }}>
+          <div className="map-box" style={{ height: "70vh", minHeight: 500 }}>
             <MapContainer center={RANCHI_CENTER} zoom={12} style={{ height: "100%", width: "100%" }}>
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

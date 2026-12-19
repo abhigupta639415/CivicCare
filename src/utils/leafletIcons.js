@@ -1,4 +1,4 @@
-import L from "leaflet";
+import L from "../lib/leaflet";
 
 const PRIORITY_COLORS = {
   Critical: "#7F1D1D",
