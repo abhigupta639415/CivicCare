@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHome } from "../utils/roles";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === "true";
 
@@ -19,6 +21,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { login, signup } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   function update(field, value) {
@@ -42,26 +45,30 @@ export default function Login() {
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
-        <div className="auth-logo">
-          <span className="dot" />
-          <h1>CivicCare</h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div className="auth-logo">
+            <span className="dot" />
+            <h1>{t("appName")}</h1>
+          </div>
+          <LanguageSwitcher />
         </div>
         <p className="subtitle">
-          {mode === "login" ? "Sign in to report and track civic issues" : "Create a citizen account to get started"}
+          {mode === "login" ? t("signInSubtitle") : t("signUpSubtitle")}
         </p>
 
-        {error && <div className="error-banner">{error}</div>}
+        {error && <div className="error-banner" role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           {mode === "signup" && (
             <div className="field">
-              <label>Full Name</label>
-              <input required value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Your name" />
+              <label htmlFor="auth-name">{t("fullName")}</label>
+              <input id="auth-name" required value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Your name" />
             </div>
           )}
           <div className="field">
-            <label>Email</label>
+            <label htmlFor="auth-email">{t("email")}</label>
             <input
+              id="auth-email"
               required
               type="email"
               value={form.email}
@@ -70,8 +77,9 @@ export default function Login() {
             />
           </div>
           <div className="field">
-            <label>Password</label>
+            <label htmlFor="auth-password">{t("password")}</label>
             <input
+              id="auth-password"
               required
               type="password"
               value={form.password}
@@ -80,20 +88,20 @@ export default function Login() {
             />
           </div>
           <button className="btn btn-primary" disabled={loading}>
-            {loading ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+            {loading ? t("pleaseWait") : mode === "login" ? t("signIn") : t("createAccount")}
           </button>
         </form>
 
         <p className="toggle-link">
           {mode === "login" ? (
-            <>Don't have an account? <span onClick={() => { setMode("signup"); setError(""); }}>Sign up</span></>
+            <>{t("noAccount")} <span role="button" tabIndex={0} onClick={() => { setMode("signup"); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { setMode("signup"); setError(""); } }}>{t("signUp")}</span></>
           ) : (
-            <>Already have an account? <span onClick={() => { setMode("login"); setError(""); }}>Sign in</span></>
+            <>{t("haveAccount")} <span role="button" tabIndex={0} onClick={() => { setMode("login"); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { setMode("login"); setError(""); } }}>{t("signIn")}</span></>
           )}
         </p>
 
         <p className="toggle-link" style={{ marginTop: 10 }}>
-          <Link to="/map" style={{ color: "var(--primary)", fontWeight: 600 }}>🗺️ Explore Public Issue Map</Link>
+          <Link to="/map" style={{ color: "var(--primary)", fontWeight: 600 }}>🗺️ {t("exploreMap")}</Link>
         </p>
 
         {mode === "login" && SHOW_DEMO && (
