@@ -10,7 +10,7 @@ const clientOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
 export const env = {
   port: Number(process.env.PORT || 5000),
   nodeEnv: process.env.NODE_ENV || "development",
-  mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/civiccare",
+  mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/civiccare", 
   jwtSecret: process.env.JWT_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-insecure-jwt-secret-change-in-env"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientOrigins,
