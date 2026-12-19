@@ -52,12 +52,14 @@ export default function MyComplaints() {
         <Loading />
       ) : (
         <>
-          <div className="filters-row">
+          <div className="filters-row" role="group" aria-label="Filter complaints by status">
             {["All", "Pending", "In Progress", "Resolved"].map((s) => (
               <button
+                type="button"
                 key={s}
                 className={`btn btn-sm ${filter === s ? "btn-primary" : "btn-outline"}`}
                 style={{ width: "auto" }}
+                aria-pressed={filter === s}
                 onClick={() => setFilter(s)}
               >
                 {s}

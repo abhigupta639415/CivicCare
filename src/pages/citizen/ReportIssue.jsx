@@ -290,98 +290,108 @@ export default function ReportIssue() {
       title="Report an Issue"
       subtitle="Attach a photo, pin the exact GPS location, or speak your complaint in English or Hindi"
     >
-      <div className="panel" style={{ maxWidth: 740 }}>
+      <div className="panel" style={{ maxWidth: 780 }}>
         {error && <div className="error-banner" role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="issue-title">Issue Title *</label>
-            <input
-              id="issue-title"
-              required
-              minLength={4}
-              maxLength={160}
-              value={form.title}
-              onChange={(e) => update("title", e.target.value)}
-              placeholder="e.g. Open manhole near station / सड़क पर बड़ा गड्ढा"
-            />
-          </div>
-
-          <div className="form-row-2">
+          <fieldset className="form-section">
+            <legend>1. Issue Details</legend>
             <div className="field">
-              <label htmlFor="issue-category">Category</label>
-              <select
-                id="issue-category"
-                value={form.category}
-                onChange={(e) => update("category", e.target.value)}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Ward / Zone (auto-detected)</label>
+              <label htmlFor="issue-title">Issue Title <span className="req-mark">*</span></label>
               <input
-                value={[form.ward, form.zone].filter(Boolean).join(" · ")}
-                onChange={(e) => update("ward", e.target.value)}
-                placeholder="e.g. Ward 12 · Zone B - Central"
+                id="issue-title"
+                required
+                minLength={4}
+                maxLength={160}
+                value={form.title}
+                onChange={(e) => update("title", e.target.value)}
+                placeholder="e.g. Open manhole near station / सड़क पर बड़ा गड्ढा"
               />
             </div>
-          </div>
 
-          {prediction && (
-            <div
-              className={`classifier-banner ${prediction.priority === "Critical" ? "critical" : ""}`}
-              role="status"
-            >
-              <div>
-                <strong>Auto-Triage:</strong> {prediction.category} → <b>{prediction.department}</b>
-                <div className="muted-sm">{prediction.reason}</div>
+            <div className="form-row-2">
+              <div className="field">
+                <label htmlFor="issue-category">Category</label>
+                <select
+                  id="issue-category"
+                  value={form.category}
+                  onChange={(e) => update("category", e.target.value)}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
               </div>
-              <PriorityBadge priority={prediction.priority} />
+              <div className="field">
+                <label htmlFor="issue-ward">Ward / Zone (auto-detected)</label>
+                <input
+                  id="issue-ward"
+                  value={[form.ward, form.zone].filter(Boolean).join(" · ")}
+                  onChange={(e) => update("ward", e.target.value)}
+                  placeholder="e.g. Ward 12 · Zone B - Central"
+                />
+              </div>
             </div>
-          )}
 
-          <div className="field">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-              <label htmlFor="issue-desc" style={{ margin: 0 }}>Description *</label>
-              <VoiceInputButton onTranscript={handleVoiceTranscript} disabled={submitting} />
-            </div>
-            <textarea
-              id="issue-desc"
-              required
-              minLength={8}
-              rows={4}
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              placeholder="Describe what happened, landmarks nearby, or safety risk..."
-            />
-            {form.voiceNoteText && (
-              <div className="info-hint">🎤 Captured from voice note: “{form.voiceNoteText}”</div>
+            {prediction && (
+              <div
+                className={`classifier-banner ${prediction.priority === "Critical" ? "critical" : ""}`}
+                role="status"
+                aria-live="polite"
+              >
+                <div>
+                  <strong>Auto-Triage:</strong> {prediction.category} → <b>{prediction.department}</b>
+                  <div className="muted-sm">{prediction.reason}</div>
+                </div>
+                <PriorityBadge priority={prediction.priority} />
+              </div>
             )}
-          </div>
+          </fieldset>
 
-          <div className="field">
-            <label>Pin Location on Map (OpenStreetMap)</label>
-            <LocationPickerMap lat={form.lat} lng={form.lng} onChange={handleLocationChange} />
-          </div>
+          <fieldset className="form-section">
+            <legend>2. Location &amp; Map Pin</legend>
+            <div className="field">
+              <LocationPickerMap lat={form.lat} lng={form.lng} onChange={handleLocationChange} />
+            </div>
 
-          <div className="field">
-            <label htmlFor="issue-address">Address / Landmark *</label>
-            <input
-              id="issue-address"
-              required
-              value={form.address}
-              onChange={(e) => update("address", e.target.value)}
-              placeholder="e.g. Lalpur Chowk, near Axis Bank, Ranchi"
-            />
-          </div>
+            <div className="field">
+              <label htmlFor="issue-address">Address / Landmark <span className="req-mark">*</span></label>
+              <input
+                id="issue-address"
+                required
+                value={form.address}
+                onChange={(e) => update("address", e.target.value)}
+                placeholder="e.g. Lalpur Chowk, near Axis Bank, Ranchi"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset className="form-section">
+            <legend>3. Description &amp; Voice Note</legend>
+            <div className="field">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+                <label htmlFor="issue-desc" style={{ margin: 0 }}>Description <span className="req-mark">*</span></label>
+                <VoiceInputButton onTranscript={handleVoiceTranscript} disabled={submitting} />
+              </div>
+              <textarea
+                id="issue-desc"
+                required
+                minLength={8}
+                rows={4}
+                value={form.description}
+                onChange={(e) => update("description", e.target.value)}
+                placeholder="Describe what happened, landmarks nearby, or safety risk..."
+              />
+              {form.voiceNoteText && (
+                <div className="info-hint">Captured from voice note: &ldquo;{form.voiceNoteText}&rdquo;</div>
+              )}
+            </div>
+          </fieldset>
 
           {duplicates.length > 0 && !ignoreDupes && (
             <div className="duplicate-alert" role="region" aria-label="Possible duplicate reports">
               <div className="dup-header">
-                <strong>⚠️ This looks like an existing report nearby</strong>
+                <strong>Possible duplicate report found nearby</strong>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
@@ -396,7 +406,7 @@ export default function ReportIssue() {
               {duplicates.map(({ issue, distanceMeters }) => (
                 <div className="dup-item" key={issue.id}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{issue.title}</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.875rem" }}>{issue.title}</div>
                     <div className="muted-sm">
                       {issue.id} · {distanceMeters}m away · {issue.status} · ▲ {issue.upvoteCount || 0} upvotes
                     </div>
@@ -414,53 +424,55 @@ export default function ReportIssue() {
             </div>
           )}
 
-          <div className="field">
-            <label>Photos (optional, max {MAX_IMAGES} — compressed automatically)</label>
-            <div className="upload-actions">
-              <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
-                📷 Take Photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFiles}
-                  hidden
-                  disabled={photos.length >= MAX_IMAGES}
-                />
-              </label>
-              <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
-                🖼️ Upload Photos
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleFiles}
-                  hidden
-                  disabled={photos.length >= MAX_IMAGES}
-                />
-              </label>
-              <span className="muted-sm">{photos.length}/{MAX_IMAGES} attached</span>
-            </div>
-            {photos.length > 0 && (
-              <div className="photo-grid">
-                {photos.map((p, idx) => (
-                  <div className="photo-thumb" key={idx}>
-                    <img src={p.preview} alt={`Attachment ${idx + 1}`} />
-                    <button
-                      type="button"
-                      className="photo-remove"
-                      onClick={() => removePhoto(idx)}
-                      aria-label={`Remove photo ${idx + 1}`}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
+          <fieldset className="form-section">
+            <legend>4. Photo Evidence</legend>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <div className="upload-actions">
+                <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
+                  Take Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleFiles}
+                    hidden
+                    disabled={photos.length >= MAX_IMAGES}
+                  />
+                </label>
+                <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
+                  Upload Photos
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleFiles}
+                    hidden
+                    disabled={photos.length >= MAX_IMAGES}
+                  />
+                </label>
+                <span className="muted-sm">{photos.length}/{MAX_IMAGES} attached (max 3, auto-compressed)</span>
               </div>
-            )}
-          </div>
+              {photos.length > 0 && (
+                <div className="photo-grid">
+                  {photos.map((p, idx) => (
+                    <div className="photo-thumb" key={idx}>
+                      <img src={p.preview} alt={`Attachment ${idx + 1}`} />
+                      <button
+                        type="button"
+                        className="photo-remove"
+                        onClick={() => removePhoto(idx)}
+                        aria-label={`Remove photo ${idx + 1}`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </fieldset>
 
-          <button className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? "Submitting Report..." : "Submit Report"}
           </button>
         </form>

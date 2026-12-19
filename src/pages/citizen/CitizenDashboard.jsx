@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import DashboardLayout from "../../components/DashboardLayout";
+import StatCard from "../../components/StatCard";
 import { useAuth } from "../../context/AuthContext";
 import { confirmResolution, getIssues, toggleUpvote } from "../../api";
 import { IssueCard, Loading, EmptyState } from "../../components/IssueCard";
@@ -8,6 +10,7 @@ import IssueDetailModal from "../../components/IssueDetailModal";
 
 export default function CitizenDashboard() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [issues, setIssues] = useState(null);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState("");
@@ -43,50 +46,65 @@ export default function CitizenDashboard() {
     : null;
 
   return (
-    <DashboardLayout title={`Welcome, ${user.name.split(" ")[0]}`} subtitle="Track issues you've reported in your area">
+    <DashboardLayout
+      title={`Welcome, ${user.name.split(" ")[0]}`}
+      subtitle="Track issues you have reported in your ward and verify resolutions"
+    >
       {error && <div className="error-banner" role="alert">{error}</div>}
       {!counts ? (
         <Loading />
       ) : (
         <>
           <div className="stat-grid">
-            <div className="stat-card"><div className="label">Total Reported</div><div className="value">{counts.total}</div></div>
-            <div className="stat-card pending"><div className="label">Pending</div><div className="value">{counts.pending}</div></div>
-            <div className="stat-card progress"><div className="label">In Progress</div><div className="value">{counts.progress}</div></div>
-            <div className="stat-card resolved"><div className="label">Resolved</div><div className="value">{counts.resolved}</div></div>
+            <StatCard label={t("stats.totalReported")} value={counts.total} />
+            <StatCard label={t("stats.pending")} value={counts.pending} variant="pending" />
+            <StatCard label={t("stats.inProgress")} value={counts.progress} variant="progress" />
+            <StatCard label={t("stats.resolved")} value={counts.resolved} variant="resolved" />
           </div>
 
-          <div className="panel">
+          <section className="panel" aria-labelledby="quick-actions-h">
             <div className="panel-header">
-              <h3>Quick Actions</h3>
+              <h2 id="quick-actions-h">{t("common.quickActions")}</h2>
             </div>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link to="/citizen/report" className="btn btn-primary">📝 Report New Issue</Link>
-              <Link to="/citizen/complaints" className="btn btn-outline">📋 View All My Complaints</Link>
+              <Link to="/citizen/report" className="btn btn-primary" style={{ width: "auto" }}>
+                {t("nav.reportIssue")}
+              </Link>
+              <Link to="/citizen/complaints" className="btn btn-outline">
+                {t("nav.myComplaints")}
+              </Link>
+              <Link to="/citizen/map" className="btn btn-outline">
+                {t("nav.publicMap")}
+              </Link>
             </div>
-          </div>
+          </section>
 
-          <div className="panel-header" style={{ marginTop: 6 }}>
-            <h3>Recent Reports</h3>
-            <Link to="/citizen/complaints" style={{ fontSize: 13, color: "#2563eb", fontWeight: 600 }}>View all →</Link>
-          </div>
-          {issues.length === 0 ? (
-            <EmptyState icon="📭" text="You haven't reported any issues yet." />
-          ) : (
-            <div className="issue-grid">
-              {issues.slice(0, 3).map((issue) => (
-                <IssueCard
-                  key={issue.id}
-                  issue={issue}
-                  currentUserId={user.id}
-                  onUpvote={handleUpvote}
-                  onClick={() => setSelected(issue)}
-                />
-              ))}
+          <section aria-labelledby="recent-reports-h">
+            <div className="panel-header">
+              <h2 id="recent-reports-h">{t("common.recentReports")}</h2>
+              <Link to="/citizen/complaints" style={{ fontSize: "0.875rem", fontWeight: 700 }}>
+                {t("common.viewAll")} →
+              </Link>
             </div>
-          )}
+            {issues.length === 0 ? (
+              <EmptyState icon="□" text="You haven't reported any issues yet." />
+            ) : (
+              <div className="issue-grid">
+                {issues.slice(0, 3).map((issue) => (
+                  <IssueCard
+                    key={issue.id}
+                    issue={issue}
+                    currentUserId={user.id}
+                    onUpvote={handleUpvote}
+                    onClick={() => setSelected(issue)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </>
       )}
+
       {selected && (
         <IssueDetailModal
           issue={selected}
