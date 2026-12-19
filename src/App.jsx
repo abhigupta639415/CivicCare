@@ -15,6 +15,7 @@ import ElectricianCompleted from "./pages/electrician/ElectricianCompleted";
 
 import FieldworkerTasks from "./pages/fieldworker/FieldworkerTasks";
 import FieldworkerCompleted from "./pages/fieldworker/FieldworkerCompleted";
+import PublicMap from "./pages/PublicMap";
 
 const ROLE_HOME = {
   citizen: "/citizen",
@@ -38,17 +39,20 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={ROLE_HOME[user.role]} replace /> : <Login />} />
+      <Route path="/map" element={<PublicMap />} />
       <Route path="/" element={<Navigate to={user ? ROLE_HOME[user.role] : "/login"} replace />} />
 
       {/* Citizen */}
       <Route path="/citizen" element={<ProtectedRoute allow={["citizen"]}><CitizenDashboard /></ProtectedRoute>} />
       <Route path="/citizen/report" element={<ProtectedRoute allow={["citizen"]}><ReportIssue /></ProtectedRoute>} />
       <Route path="/citizen/complaints" element={<ProtectedRoute allow={["citizen"]}><MyComplaints /></ProtectedRoute>} />
+      <Route path="/citizen/map" element={<ProtectedRoute allow={["citizen"]}><PublicMap /></ProtectedRoute>} />
 
       {/* Municipal Admin */}
       <Route path="/municipal" element={<ProtectedRoute allow={["municipal"]}><MunicipalOverview /></ProtectedRoute>} />
       <Route path="/municipal/issues" element={<ProtectedRoute allow={["municipal"]}><AllComplaints /></ProtectedRoute>} />
       <Route path="/municipal/assign" element={<ProtectedRoute allow={["municipal"]}><AssignDepartments /></ProtectedRoute>} />
+      <Route path="/municipal/map" element={<ProtectedRoute allow={["municipal"]}><PublicMap /></ProtectedRoute>} />
 
       {/* Electrician */}
       <Route path="/electrician" element={<ProtectedRoute allow={["electrician"]}><ElectricianTasks /></ProtectedRoute>} />

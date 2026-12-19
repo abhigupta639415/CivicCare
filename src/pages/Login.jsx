@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHome } from "../utils/roles";
 
@@ -90,6 +90,10 @@ export default function Login() {
           ) : (
             <>Already have an account? <span onClick={() => { setMode("login"); setError(""); }}>Sign in</span></>
           )}
+        </p>
+
+        <p className="toggle-link" style={{ marginTop: 10 }}>
+          <Link to="/map" style={{ color: "var(--primary)", fontWeight: 600 }}>🗺️ Explore Public Issue Map</Link>
         </p>
 
         {mode === "login" && SHOW_DEMO && (
