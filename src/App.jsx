@@ -16,6 +16,8 @@ import ElectricianCompleted from "./pages/electrician/ElectricianCompleted";
 import FieldworkerTasks from "./pages/fieldworker/FieldworkerTasks";
 import FieldworkerCompleted from "./pages/fieldworker/FieldworkerCompleted";
 import PublicMap from "./pages/PublicMap";
+import InfoPage from "./pages/InfoPage";
+import NotFound from "./pages/NotFound";
 
 const ROLE_HOME = {
   citizen: "/citizen",
@@ -62,7 +64,14 @@ export default function App() {
       <Route path="/fieldworker" element={<ProtectedRoute allow={["fieldworker"]}><FieldworkerTasks /></ProtectedRoute>} />
       <Route path="/fieldworker/completed" element={<ProtectedRoute allow={["fieldworker"]}><FieldworkerCompleted /></ProtectedRoute>} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Static informational pages */}
+      <Route path="/about" element={<InfoPage page="about" />} />
+      <Route path="/help" element={<InfoPage page="help" />} />
+      <Route path="/accessibility" element={<InfoPage page="accessibility" />} />
+      <Route path="/privacy" element={<InfoPage page="privacy" />} />
+      <Route path="/terms" element={<InfoPage page="terms" />} />
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

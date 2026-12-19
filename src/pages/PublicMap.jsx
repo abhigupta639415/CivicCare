@@ -1,14 +1,24 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet.markercluster";
 import "leaflet.heat";
-import DashboardLayout from "../components/DashboardLayout";
+import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
 import { CATEGORIES, DEPARTMENTS, getPublicIssues, toggleUpvote } from "../api";
 import { RANCHI_CENTER, getIssueMarkerIcon } from "../utils/leafletIcons";
 import { EmptyState, Loading } from "../components/IssueCard";
+import { StatusBadge, PriorityBadge } from "../components/Badges";
+import { getRoleHome } from "../utils/roles";
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function ClusterLayer({ issues, onSelect }) {
   const map = useMap();
@@ -25,8 +35,8 @@ function ClusterLayer({ issues, onSelect }) {
       popupEl.style.minWidth = "190px";
       popupEl.innerHTML = `
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${escapeHtml(issue.title)}</div>
-        <div style="font-size:12px;color:#6b7280;margin-bottom:4px;">${escapeHtml(issue.category)} · ${escapeHtml(issue.status)}</div>
-        <div style="font-size:12px;margin-bottom:6px;">Priority: <b>${escapeHtml(issue.priority)}</b> · ▲ ${issue.upvoteCount ?? issue.upvotes?.length ?? 0}</div>
+        <div style="font-size:12px;opacity:0.8;margin-bottom:4px;">${escapeHtml(issue.category)} · ${escapeHtml(issue.status)}</div>
+        <div style="font-size:12px;margin-bottom:8px;">Priority: <b>${escapeHtml(issue.priority)}</b> · ▲ ${issue.upvoteCount ?? issue.upvotes?.length ?? 0}</div>
       `;
       const btn = document.createElement("button");
       btn.type = "button";
@@ -64,7 +74,7 @@ function HeatLayer({ issues }) {
       radius: 28,
       blur: 18,
       maxZoom: 16,
-      gradient: { 0.25: "#2563eb", 0.55: "#f59e0b", 0.85: "#dc2626", 1.0: "#7f1d1d" },
+      gradient: { 0.25: "#14307A", 0.55: "#FF9933", 0.85: "#B3261E", 1.0: "#6E1410" },
     });
     layer.addTo(map);
     return () => {
@@ -75,14 +85,6 @@ function HeatLayer({ issues }) {
   return null;
 }
 
-function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 export default function PublicMap() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ export default function PublicMap() {
   const [status, setStatus] = useState("All");
   const [department, setDepartment] = useState("All");
   const [priority, setPriority] = useState("All");
-  const [mode, setMode] = useState("cluster"); // "cluster" | "heat"
+  const [mode, setMode] = useState("cluster");
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState("");
 
@@ -121,26 +123,43 @@ export default function PublicMap() {
     }
   }
 
-  const content = (
-    <>
+  const breadcrumbs = user
+    ? [{ label: "Dashboard", to: getRoleHome(user.role) }, { label: "Public Issue Map" }]
+    : [{ label: "Home", to: "/login" }, { label: "Public Issue Map" }];
+
+  return (
+    <AppShell
+      title="Public Issue Map"
+      subtitle={
+        isAdmin
+          ? "Clustered geographic view and priority heatmap across Ranchi"
+          : "Explore reported civic issues across Ranchi and upvote to prioritize resolution"
+      }
+      breadcrumbs={breadcrumbs}
+      fullWidth
+    >
       {error && <div className="error-banner" role="alert">{error}</div>}
       <div className="panel" style={{ padding: 16 }}>
-        <div className="filters-row" style={{ marginBottom: 12, alignItems: "center" }}>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category">
+        <div className="filters-row" style={{ marginBottom: 12 }}>
+          <label htmlFor="map-cat" className="sr-only">Category</label>
+          <select id="map-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="All">All Categories</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <select value={department} onChange={(e) => setDepartment(e.target.value)} aria-label="Filter by department">
+          <label htmlFor="map-dept" className="sr-only">Department</label>
+          <select id="map-dept" value={department} onChange={(e) => setDepartment(e.target.value)}>
             <option value="All">All Departments</option>
             {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+          <label htmlFor="map-status" className="sr-only">Status</label>
+          <select id="map-status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
             <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
           </select>
-          <select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Filter by priority">
+          <label htmlFor="map-priority" className="sr-only">Priority</label>
+          <select id="map-priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="All">All Priorities</option>
             <option value="Critical">Critical</option>
             <option value="High">High</option>
@@ -148,23 +167,25 @@ export default function PublicMap() {
             <option value="Low">Low</option>
           </select>
 
-          <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
             <button
               type="button"
               className={`btn btn-sm ${mode === "cluster" ? "btn-primary" : "btn-outline"}`}
               style={{ width: "auto" }}
+              aria-pressed={mode === "cluster"}
               onClick={() => setMode("cluster")}
             >
-              📍 Clusters
+              Clusters
             </button>
             {isAdmin && (
               <button
                 type="button"
                 className={`btn btn-sm ${mode === "heat" ? "btn-primary" : "btn-outline"}`}
                 style={{ width: "auto" }}
+                aria-pressed={mode === "heat"}
                 onClick={() => setMode("heat")}
               >
-                🔥 Heatmap
+                Heatmap
               </button>
             )}
           </div>
@@ -173,7 +194,7 @@ export default function PublicMap() {
         {!issues ? (
           <Loading label="Loading Ranchi issue map..." />
         ) : (
-          <div className="map-box" style={{ height: 480 }}>
+          <div className="map-box" style={{ height: 500 }}>
             <MapContainer center={RANCHI_CENTER} zoom={12} style={{ height: "100%", width: "100%" }}>
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -188,12 +209,12 @@ export default function PublicMap() {
           </div>
         )}
 
-        <div className="map-legend">
-          <span><i style={{ background: "#7f1d1d" }} /> Critical</span>
-          <span><i style={{ background: "#dc2626" }} /> High</span>
-          <span><i style={{ background: "#f59e0b" }} /> Medium</span>
-          <span><i style={{ background: "#2563eb" }} /> Low</span>
-          <span><i style={{ background: "#16a34a" }} /> Resolved</span>
+        <div className="map-legend" aria-label="Map marker legend">
+          <span><i style={{ background: "#6E1410" }} /> ▲! Critical</span>
+          <span><i style={{ background: "#B3261E" }} /> ▲ High</span>
+          <span><i style={{ background: "#FF9933" }} /> ◷ Medium / Pending</span>
+          <span><i style={{ background: "#14307A" }} /> ↻ Low / Active</span>
+          <span><i style={{ background: "#138808" }} /> ✓ Resolved</span>
           <span className="muted-sm" style={{ marginLeft: "auto" }}>
             Showing {issues ? issues.length : 0} public reports
           </span>
@@ -201,21 +222,26 @@ export default function PublicMap() {
       </div>
 
       {selected && (
-        <div className="panel" style={{ borderLeft: "4px solid #2563eb" }}>
+        <section className="panel" style={{ borderLeft: "4px solid var(--primary)" }} aria-label="Selected issue details">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div>
-              <h3 style={{ margin: "0 0 4px" }}>{selected.title}</h3>
-              <div className="muted-sm">
-                {selected.id} · {selected.category} · {selected.department} · {selected.status}
+              <h2 style={{ margin: "0 0 6px", fontSize: "1.15rem" }}>{selected.title}</h2>
+              <div className="badge-row" style={{ marginBottom: 8 }}>
+                <StatusBadge status={selected.status} />
+                <PriorityBadge priority={selected.priority} />
+                <span className="badge badge-neutral">{selected.id}</span>
+                <span className="badge badge-neutral">{selected.department}</span>
               </div>
-              <p style={{ fontSize: 13.5, margin: "8px 0" }}>{selected.description}</p>
+              <p style={{ fontSize: "0.95rem", margin: "6px 0" }}>{selected.description}</p>
               <div className="muted-sm">
-                📍 {typeof selected.location === "string" ? selected.location : selected.location?.address || selected.locationText}
+                Location: {typeof selected.location === "string" ? selected.location : selected.location?.address || selected.locationText}
               </div>
             </div>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelected(null)}>✕</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelected(null)} aria-label="Close selected issue panel">
+              ✕
+            </button>
           </div>
-          <div style={{ display: "flex", gap: 10, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 12, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -226,34 +252,10 @@ export default function PublicMap() {
             </button>
             <span className="muted-sm">Upvotes boost issue priority for faster resolution.</span>
           </div>
-        </div>
+        </section>
       )}
 
-      {issues && issues.length === 0 && <EmptyState text="No public issues match these filters." />}
-    </>
-  );
-
-  if (user) {
-    return (
-      <DashboardLayout
-        title="Public Issue Map"
-        subtitle={isAdmin ? "Live clustered view and priority heatmap across Ranchi" : "Explore civic issues reported nearby and upvote to prioritize"}
-      >
-        {content}
-      </DashboardLayout>
-    );
-  }
-
-  return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <header className="public-topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="dot" style={{ width: 10, height: 10, borderRadius: "50%", background: "#2563eb", display: "inline-block" }} />
-          <strong>CivicCare · Ranchi Public Issue Map</strong>
-        </div>
-        <Link to="/login" className="btn btn-primary btn-sm" style={{ width: "auto" }}>Sign In / Report Issue</Link>
-      </header>
-      <main style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 20px" }}>{content}</main>
-    </div>
+      {issues && issues.length === 0 && <EmptyState icon="□" text="No public issues match these filters." />}
+    </AppShell>
   );
 }
