@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import { useAuth } from "../../context/AuthContext";
-import { getIssues } from "../../api";
+import { confirmResolution, getIssues, toggleUpvote } from "../../api";
 import { IssueCard, Loading, EmptyState } from "../../components/IssueCard";
 import IssueDetailModal from "../../components/IssueDetailModal";
 
@@ -10,10 +10,28 @@ export default function CitizenDashboard() {
   const { user } = useAuth();
   const [issues, setIssues] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    getIssues({ reporterId: user.id }).then(setIssues);
+    getIssues({ reporterId: "me" })
+      .then(setIssues)
+      .catch((err) => {
+        setError(err.message);
+        setIssues([]);
+      });
   }, [user.id]);
+
+  async function handleUpvote(id) {
+    const updated = await toggleUpvote(id, user.id);
+    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
+    if (selected?.id === id) setSelected(updated);
+  }
+
+  async function handleConfirm(id, payload) {
+    const updated = await confirmResolution(id, payload);
+    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
+    setSelected(updated);
+  }
 
   const counts = issues
     ? {
@@ -26,6 +44,7 @@ export default function CitizenDashboard() {
 
   return (
     <DashboardLayout title={`Welcome, ${user.name.split(" ")[0]}`} subtitle="Track issues you've reported in your area">
+      {error && <div className="error-banner" role="alert">{error}</div>}
       {!counts ? (
         <Loading />
       ) : (
@@ -56,13 +75,27 @@ export default function CitizenDashboard() {
           ) : (
             <div className="issue-grid">
               {issues.slice(0, 3).map((issue) => (
-                <IssueCard key={issue.id} issue={issue} onClick={() => setSelected(issue)} />
+                <IssueCard
+                  key={issue.id}
+                  issue={issue}
+                  currentUserId={user.id}
+                  onUpvote={handleUpvote}
+                  onClick={() => setSelected(issue)}
+                />
               ))}
             </div>
           )}
         </>
       )}
-      {selected && <IssueDetailModal issue={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <IssueDetailModal
+          issue={selected}
+          currentUser={user}
+          onClose={() => setSelected(null)}
+          onConfirm={handleConfirm}
+          onUpvote={handleUpvote}
+        />
+      )}
     </DashboardLayout>
   );
 }

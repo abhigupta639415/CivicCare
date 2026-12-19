@@ -1,31 +1,41 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
+import { useAuth } from "../../context/AuthContext";
 import { getIssues, getWorkers, assignIssue } from "../../api";
 import { Loading, EmptyState } from "../../components/IssueCard";
-import { PriorityBadge } from "../../components/Badges";
+import { PriorityBadge, SlaBadge } from "../../components/Badges";
 import IssueDetailModal from "../../components/IssueDetailModal";
 
 export default function AssignDepartments() {
+  const { user } = useAuth();
   const [issues, setIssues] = useState(null);
   const [workers, setWorkers] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [error, setError] = useState("");
 
   async function refresh() {
-    const [all, w] = await Promise.all([getIssues({ status: "Pending" }), getWorkers()]);
-    setIssues(all);
-    setWorkers(w);
+    setError("");
+    try {
+      const [all, w] = await Promise.all([getIssues({ status: "Pending" }), getWorkers()]);
+      setIssues(all);
+      setWorkers(w);
+    } catch (err) {
+      setError(err.message);
+      setIssues([]);
+    }
   }
 
   useEffect(() => { refresh(); }, []);
 
-  async function handleAssign(id, workerName) {
-    await assignIssue(id, workerName);
+  async function handleAssign(id, workerId) {
+    await assignIssue(id, workerId);
     await refresh();
     setSelected(null);
   }
 
   return (
     <DashboardLayout title="Assign to Departments" subtitle="Route unassigned complaints to the right field staff">
+      {error && <div className="error-banner" role="alert">{error}</div>}
       {!issues ? (
         <Loading />
       ) : issues.length === 0 ? (
@@ -40,7 +50,10 @@ export default function AssignDepartments() {
                 <div className="loc">📍 {typeof issue.location === "string" ? issue.location : issue.location?.address || issue.locationText}</div>
                 <p className="desc">{issue.department} Department</p>
                 <div className="meta-row">
-                  <PriorityBadge priority={issue.priority} />
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <PriorityBadge priority={issue.priority} />
+                    <SlaBadge issue={issue} />
+                  </div>
                   <span>{issue.id}</span>
                 </div>
                 <button className="btn btn-primary btn-sm" onClick={() => setSelected(issue)}>
@@ -55,6 +68,8 @@ export default function AssignDepartments() {
       {selected && (
         <IssueDetailModal
           issue={selected}
+          currentUser={user}
+          isAdmin
           onClose={() => setSelected(null)}
           assignableWorkers={workers.filter((w) =>
             selected.department === "Electrical" ? w.role === "electrician" : true

@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NotificationBell from "./NotificationBell";
 
 const NAV_BY_ROLE = {
   citizen: [
@@ -74,6 +75,9 @@ export default function DashboardLayout({ title, subtitle, children }) {
           <div>
             <h1>{title}</h1>
             {subtitle && <div className="topbar-sub">{subtitle}</div>}
+          </div>
+          <div className="topbar-actions">
+            <NotificationBell />
           </div>
         </div>
         <div className="content">{children}</div>
