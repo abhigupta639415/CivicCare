@@ -1,160 +1,29 @@
 // ---------------------------------------------------------------
-// CivicCare Mock API
-// Simulates a real backend (REST-like) using in-memory data +
-// artificial network delay. Swap this file for real fetch/axios
-// calls to a real backend later — the function signatures are
-// already shaped like a real API client.
+// CivicCare Mock API (used ONLY when VITE_USE_MOCK=true)
+// Simulates the real backend with in-memory Ranchi sample data.
+// No plaintext passwords are stored or returned by this module.
 // ---------------------------------------------------------------
 
-const DELAY = 500;
+import { normalizeUser } from "../utils/roles";
 
+const DELAY = 300;
 const delay = (ms = DELAY) => new Promise((res) => setTimeout(res, ms));
 
 const CATEGORY_DEPARTMENT = {
-  Pothole: "Roads",
-  Garbage: "Sanitation",
+  "Pothole / Roads": "Roads",
+  "Garbage / Sanitation": "Sanitation",
   "Water Leakage": "Water Supply",
-  Streetlight: "Electrical",
-  Drainage: "Sanitation",
-  "Illegal Construction": "Town Planning",
+  Drainage: "Drainage",
+  "Streetlight / Electrical": "Electrical",
+  Other: "General",
 };
 
-let users = [
-  { id: "u1", name: "Riya Sharma", email: "citizen@civiccare.com", password: "1234", role: "citizen", area: "Sector 12" },
-  { id: "u2", name: "Anil Verma", email: "municipal@civiccare.com", password: "1234", role: "municipal", area: "Zone A" },
-  { id: "u3", name: "Suresh Kumar", email: "electrician@civiccare.com", password: "1234", role: "electrician", area: "Zone A" },
-  { id: "u4", name: "Manoj Yadav", email: "fieldworker@civiccare.com", password: "1234", role: "fieldworker", area: "Zone A" },
-];
-
-let issues = [
-  {
-    id: "ISS-1001",
-    title: "Large pothole near bus stop",
-    category: "Pothole",
-    department: "Roads",
-    description: "Deep pothole causing two-wheeler accidents near Sector 12 bus stand.",
-    location: "Sector 12, Main Road",
-    lat: 28.6139,
-    lng: 77.209,
-    reportedBy: "Riya Sharma",
-    reporterId: "u1",
-    status: "Pending",
-    priority: "High",
-    assignedTo: null,
-    createdAt: daysAgo(6),
-    updatedAt: daysAgo(6),
-    image: "https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=60",
-    timeline: [{ status: "Pending", note: "Issue reported by citizen", at: daysAgo(6) }],
-  },
-  {
-    id: "ISS-1002",
-    title: "Garbage not collected for a week",
-    category: "Garbage",
-    department: "Sanitation",
-    description: "Garbage bin overflowing, not collected since last Monday.",
-    location: "Green Park Colony",
-    lat: 28.5631,
-    lng: 77.207,
-    reportedBy: "Riya Sharma",
-    reporterId: "u1",
-    status: "In Progress",
-    priority: "Medium",
-    assignedTo: "Manoj Yadav",
-    createdAt: daysAgo(4),
-    updatedAt: daysAgo(1),
-    image: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=600&q=60",
-    timeline: [
-      { status: "Pending", note: "Issue reported by citizen", at: daysAgo(4) },
-      { status: "In Progress", note: "Assigned to field worker Manoj Yadav", at: daysAgo(1) },
-    ],
-  },
-  {
-    id: "ISS-1003",
-    title: "Streetlight not working",
-    category: "Streetlight",
-    department: "Electrical",
-    description: "Streetlight pole #45 has been dark for 10 days, unsafe at night.",
-    location: "MG Road, near Park",
-    lat: 28.6448,
-    lng: 77.2167,
-    reportedBy: "Amit Singh",
-    reporterId: "u1",
-    status: "Assigned",
-    priority: "High",
-    assignedTo: "Suresh Kumar",
-    createdAt: daysAgo(3),
-    updatedAt: daysAgo(2),
-    image: "https://images.unsplash.com/photo-1542401886-65d6c61db217?w=600&q=60",
-    timeline: [
-      { status: "Pending", note: "Issue reported by citizen", at: daysAgo(3) },
-      { status: "Assigned", note: "Assigned to electrician Suresh Kumar", at: daysAgo(2) },
-    ],
-  },
-  {
-    id: "ISS-1004",
-    title: "Water pipe leakage flooding street",
-    category: "Water Leakage",
-    department: "Water Supply",
-    description: "Major leakage from underground pipe, water wasted continuously.",
-    location: "Lajpat Nagar, Block C",
-    lat: 28.5677,
-    lng: 77.2433,
-    reportedBy: "Priya Mehta",
-    reporterId: "u1",
-    status: "Resolved",
-    priority: "High",
-    assignedTo: "Manoj Yadav",
-    createdAt: daysAgo(10),
-    updatedAt: daysAgo(7),
-    image: "https://images.unsplash.com/photo-1591926092569-e0f0c1660c4f?w=600&q=60",
-    timeline: [
-      { status: "Pending", note: "Issue reported by citizen", at: daysAgo(10) },
-      { status: "In Progress", note: "Field worker dispatched", at: daysAgo(9) },
-      { status: "Resolved", note: "Pipe repaired and leakage stopped", at: daysAgo(7) },
-    ],
-  },
-  {
-    id: "ISS-1005",
-    title: "Blocked drainage causing waterlogging",
-    category: "Drainage",
-    department: "Sanitation",
-    description: "Drain blocked with debris, water logging on the road after rain.",
-    location: "Sector 9, Near Market",
-    lat: 28.601,
-    lng: 77.213,
-    reportedBy: "Riya Sharma",
-    reporterId: "u1",
-    status: "Pending",
-    priority: "Medium",
-    assignedTo: null,
-    createdAt: daysAgo(2),
-    updatedAt: daysAgo(2),
-    image: "https://images.unsplash.com/photo-1620121478247-ec786b9be2fa?w=600&q=60",
-    timeline: [{ status: "Pending", note: "Issue reported by citizen", at: daysAgo(2) }],
-  },
-  {
-    id: "ISS-1006",
-    title: "Damaged streetlight pole leaning",
-    category: "Streetlight",
-    department: "Electrical",
-    description: "Pole is leaning dangerously after a storm, risk of falling.",
-    location: "Civil Lines, Near School",
-    lat: 28.6692,
-    lng: 77.2265,
-    reportedBy: "Amit Singh",
-    reporterId: "u1",
-    status: "In Progress",
-    priority: "High",
-    assignedTo: "Suresh Kumar",
-    createdAt: daysAgo(1),
-    updatedAt: daysAgo(1),
-    image: "https://images.unsplash.com/photo-1473445730015-841f29a9490b?w=600&q=60",
-    timeline: [
-      { status: "Pending", note: "Issue reported by citizen", at: daysAgo(1) },
-      { status: "In Progress", note: "Electrician en route", at: daysAgo(1) },
-    ],
-  },
-];
+const SLA_HOURS = {
+  Critical: 24,
+  High: 48,
+  Medium: 96,
+  Low: 168,
+};
 
 function daysAgo(n) {
   const d = new Date();
@@ -162,105 +31,447 @@ function daysAgo(n) {
   return d.toISOString();
 }
 
+function addHours(iso, hours) {
+  const d = new Date(iso);
+  d.setHours(d.getHours() + hours);
+  return d.toISOString();
+}
+
 function uid(prefix = "ISS") {
   return `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
+async function sha256Hex(value) {
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const data = new TextEncoder().encode(value);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return `mock-${value.length}`;
+}
+
+function sanitizeUser(u) {
+  if (!u) return null;
+  const { passwordHash: _pw, ...safe } = u;
+  return normalizeUser(safe);
+}
+
+// Mock users intentionally contain NO hardcoded credentials.
+// In mock mode, demo accounts accept any non-empty password so the UI can be explored offline.
+const users = [
+  { id: "u1", name: "Riya Sharma", email: "citizen@civiccare.com", role: "citizen", department: null, area: "Ward 12 - Lalpur", phone: "9876543210" },
+  { id: "u2", name: "Anil Verma", email: "municipal@civiccare.com", role: "municipal_admin", department: "Administration", area: "Zone A - Ranchi HQ", phone: "9876543211" },
+  { id: "u3", name: "Suresh Kumar", email: "electrician@civiccare.com", role: "electrician", department: "Electrical", area: "Zone A - Central", phone: "9876543212" },
+  { id: "u4", name: "Manoj Yadav", email: "fieldworker@civiccare.com", role: "field_worker", department: "Sanitation", area: "Zone A - Lalpur", phone: "9876543213" },
+  { id: "u5", name: "Amit Singh", email: "amit@civiccare.com", role: "citizen", department: null, area: "Ward 14 - Main Road", phone: "9876543214" },
+  { id: "u6", name: "Priya Mehta", email: "priya@civiccare.com", role: "citizen", department: null, area: "Ward 8 - Harmu", phone: "9876543215" },
+];
+
+const sampleIssues = [
+  {
+    id: "ISS-1001",
+    title: "Deep pothole near Albert Ekka Chowk bus stop",
+    category: "Pothole / Roads",
+    department: "Roads",
+    description: "Large pothole causing two-wheeler skids near Albert Ekka Chowk during peak hours.",
+    location: { lat: 23.3701, lng: 85.3256, address: "Albert Ekka Chowk, Main Road, Ranchi", ward: "Ward 14" },
+    reporterId: "u1",
+    reportedBy: "Riya Sharma",
+    status: "Pending",
+    priority: "High",
+    priorityReason: "Safety hazard reported near busy chowk",
+    priorityScore: 30,
+    assignedTo: null,
+    assignedToId: null,
+    upvotes: ["u5"],
+    createdAt: daysAgo(6),
+    updatedAt: daysAgo(6),
+    images: ["https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=60"],
+    timeline: [{ status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(6) }],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
+  },
+  {
+    id: "ISS-1002",
+    title: "Garbage bin overflowing near Lalpur Chowk",
+    category: "Garbage / Sanitation",
+    department: "Sanitation",
+    description: "Garbage has not been collected for 5 days; strong odour affecting pedestrians and shops.",
+    location: { lat: 23.3728, lng: 85.3358, address: "Lalpur Chowk, Circular Road, Ranchi", ward: "Ward 12" },
+    reporterId: "u1",
+    reportedBy: "Riya Sharma",
+    status: "In Progress",
+    priority: "Medium",
+    priorityReason: "Routine sanitation backlog",
+    priorityScore: 20,
+    assignedTo: "Manoj Yadav",
+    assignedToId: "u4",
+    upvotes: ["u5", "u6"],
+    createdAt: daysAgo(4),
+    updatedAt: daysAgo(1),
+    images: ["https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=600&q=60"],
+    timeline: [
+      { status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(4) },
+      { status: "In Progress", by: "Anil Verma", note: "Assigned to field worker Manoj Yadav", at: daysAgo(1) },
+    ],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
+  },
+  {
+    id: "ISS-1003",
+    title: "Streetlight not working near Morabadi Ground",
+    category: "Streetlight / Electrical",
+    department: "Electrical",
+    description: "Three consecutive LED streetlights dark along Morabadi Ground east lane.",
+    location: { lat: 23.3945, lng: 85.3312, address: "Morabadi Ground East Lane, Ranchi", ward: "Ward 6" },
+    reporterId: "u5",
+    reportedBy: "Amit Singh",
+    status: "In Progress",
+    priority: "High",
+    priorityReason: "Public safety concern at night",
+    priorityScore: 30,
+    assignedTo: "Suresh Kumar",
+    assignedToId: "u3",
+    upvotes: [],
+    createdAt: daysAgo(3),
+    updatedAt: daysAgo(2),
+    images: ["https://images.unsplash.com/photo-1542401886-65d6c61db217?w=600&q=60"],
+    timeline: [
+      { status: "Pending", by: "Amit Singh", note: "Issue reported by citizen", at: daysAgo(3) },
+      { status: "In Progress", by: "Anil Verma", note: "Assigned to electrician Suresh Kumar", at: daysAgo(2) },
+    ],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
+  },
+  {
+    id: "ISS-1004",
+    title: "Water pipe leakage near Harmu Housing Colony",
+    category: "Water Leakage",
+    department: "Water Supply",
+    description: "Underground supply pipe leaking heavily, flooding nearby lanes.",
+    location: { lat: 23.3565, lng: 85.3016, address: "Harmu Housing Colony, Block C, Ranchi", ward: "Ward 8" },
+    reporterId: "u6",
+    reportedBy: "Priya Mehta",
+    status: "Resolved",
+    priority: "High",
+    priorityReason: "Significant water wastage and road flooding",
+    priorityScore: 30,
+    assignedTo: "Manoj Yadav",
+    assignedToId: "u4",
+    upvotes: ["u1"],
+    createdAt: daysAgo(10),
+    updatedAt: daysAgo(7),
+    images: ["https://images.unsplash.com/photo-1591926092569-e0f0c1660c4f?w=600&q=60"],
+    timeline: [
+      { status: "Pending", by: "Priya Mehta", note: "Issue reported by citizen", at: daysAgo(10) },
+      { status: "In Progress", by: "Manoj Yadav", note: "Field worker dispatched", at: daysAgo(9) },
+      { status: "Resolved", by: "Manoj Yadav", note: "Pipe repaired and leakage stopped", at: daysAgo(7) },
+    ],
+    resolutionProof: {
+      images: ["https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=60"],
+      note: "Joint replaced and tested under pressure.",
+      resolvedAt: daysAgo(7),
+    },
+    citizenConfirmation: { confirmed: true, reopened: false, feedback: "Fixed promptly, thank you!", rating: 5 },
+  },
+  {
+    id: "ISS-1005",
+    title: "Blocked drainage causing waterlogging at Kanke Road",
+    category: "Drainage",
+    department: "Drainage",
+    description: "Stormwater drain choked with plastic debris, waterlogging after light rain.",
+    location: { lat: 23.4018, lng: 85.3189, address: "Kanke Road, Near Rock Garden, Ranchi", ward: "Ward 3" },
+    reporterId: "u1",
+    reportedBy: "Riya Sharma",
+    status: "Pending",
+    priority: "Medium",
+    priorityReason: "Drainage blockage affecting local traffic",
+    priorityScore: 20,
+    assignedTo: null,
+    assignedToId: null,
+    upvotes: [],
+    createdAt: daysAgo(2),
+    updatedAt: daysAgo(2),
+    images: ["https://images.unsplash.com/photo-1620121478247-ec786b9be2fa?w=600&q=60"],
+    timeline: [{ status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(2) }],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
+  },
+  {
+    id: "ISS-1006",
+    title: "Open live wire dangling near Doranda School",
+    category: "Streetlight / Electrical",
+    department: "Electrical",
+    description: "Damaged pole with exposed live wire posing severe hazard to students.",
+    location: { lat: 23.3382, lng: 85.3247, address: "Doranda Main Road, Near School, Ranchi", ward: "Ward 28" },
+    reporterId: "u5",
+    reportedBy: "Amit Singh",
+    status: "In Progress",
+    priority: "Critical",
+    priorityReason: "Live wire hazard detected near school zone",
+    priorityScore: 50,
+    assignedTo: "Suresh Kumar",
+    assignedToId: "u3",
+    upvotes: ["u1", "u6"],
+    createdAt: daysAgo(2),
+    updatedAt: daysAgo(1),
+    images: ["https://images.unsplash.com/photo-1473445730015-841f29a9490b?w=600&q=60"],
+    timeline: [
+      { status: "Pending", by: "Amit Singh", note: "Issue reported by citizen", at: daysAgo(2) },
+      { status: "In Progress", by: "Suresh Kumar", note: "Electrician en route with safety gear", at: daysAgo(1) },
+    ],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
+  },
+];
+
+let issues = sampleIssues.map((i) => ({
+  ...i,
+  slaDueAt: addHours(i.createdAt, SLA_HOURS[i.priority] || 96),
+  image: i.images[0] || "",
+  lat: i.location.lat,
+  lng: i.location.lng,
+}));
+
+function formatIssue(issue) {
+  const isOverdue = issue.status !== "Resolved" && new Date(issue.slaDueAt) < new Date();
+  return {
+    ...issue,
+    _id: issue.id,
+    image: issue.images?.[0] || issue.image || "",
+    locationText: typeof issue.location === "string" ? issue.location : issue.location?.address || "",
+    lat: issue.location?.lat ?? issue.lat,
+    lng: issue.location?.lng ?? issue.lng,
+    isOverdue,
+    upvoteCount: issue.upvotes?.length || 0,
+  };
+}
+
+let notifications = [];
+
 // ---------------- AUTH ----------------
 export async function loginApi(email, password) {
   await delay();
-  const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+  if (!email || !password) throw new Error("Email and password are required");
+  const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
   if (!user) throw new Error("Invalid email or password");
-  const { password: _pw, ...safeUser } = user;
-  return safeUser;
+  if (user.passwordHash) {
+    const hash = await sha256Hex(password);
+    if (hash !== user.passwordHash) throw new Error("Invalid email or password");
+  }
+  return { token: `mock-jwt-${user.id}`, user: sanitizeUser(user) };
 }
 
-export async function signupApi({ name, email, password }) {
+export async function signupApi({ name, email, password, phone = "" }) {
   await delay();
-  if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+  if (!name || !email || !password) throw new Error("All fields are required");
+  if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
     throw new Error("An account with this email already exists");
   }
-  const newUser = { id: `u${users.length + 1}`, name, email, password, role: "citizen", area: "Sector 12" };
+  const passwordHash = await sha256Hex(password);
+  const newUser = {
+    id: `u${users.length + 1}`,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    passwordHash,
+    role: "citizen",
+    department: null,
+    area: "Ranchi",
+    phone,
+  };
   users.push(newUser);
-  const { password: _pw, ...safeUser } = newUser;
-  return safeUser;
+  return { token: `mock-jwt-${newUser.id}`, user: sanitizeUser(newUser) };
+}
+
+export async function getMeApi() {
+  await delay(100);
+  const raw = localStorage.getItem("civiccare_user");
+  if (!raw) throw new Error("Not authenticated");
+  return normalizeUser(JSON.parse(raw));
 }
 
 // ---------------- ISSUES ----------------
 export async function getIssues(filters = {}) {
   await delay();
-  let result = [...issues];
+  let result = [...issues].filter((i) => !i.isHidden || filters.includeHidden);
   if (filters.reporterId) result = result.filter((i) => i.reporterId === filters.reporterId);
-  if (filters.department) result = result.filter((i) => i.department === filters.department);
-  if (filters.assignedTo) result = result.filter((i) => i.assignedTo === filters.assignedTo);
-  if (filters.status) result = result.filter((i) => i.status === filters.status);
-  return result.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  if (filters.department && filters.department !== "All") result = result.filter((i) => i.department === filters.department);
+  if (filters.category && filters.category !== "All") result = result.filter((i) => i.category === filters.category);
+  if (filters.assignedTo) result = result.filter((i) => i.assignedTo === filters.assignedTo || i.assignedToId === filters.assignedTo);
+  if (filters.status && filters.status !== "All") result = result.filter((i) => i.status === filters.status);
+  if (filters.priority && filters.priority !== "All") result = result.filter((i) => i.priority === filters.priority);
+  return result
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map(formatIssue);
+}
+
+export async function getPublicIssues(filters = {}) {
+  return getIssues(filters);
 }
 
 export async function getIssueById(id) {
-  await delay(300);
+  await delay(200);
   const issue = issues.find((i) => i.id === id);
   if (!issue) throw new Error("Issue not found");
-  return issue;
+  return formatIssue(issue);
 }
 
 export async function createIssue(payload) {
-  await delay(700);
+  await delay(400);
   const department = CATEGORY_DEPARTMENT[payload.category] || "General";
+  const priority = payload.priority || "Medium";
+  const now = new Date().toISOString();
+  const images = Array.isArray(payload.images)
+    ? payload.images
+    : payload.image
+      ? [payload.image]
+      : [];
+  const location =
+    typeof payload.location === "object" && payload.location !== null
+      ? payload.location
+      : {
+          lat: payload.lat ?? 23.3441,
+          lng: payload.lng ?? 85.3096,
+          address: payload.location || "Ranchi, Jharkhand",
+          ward: payload.ward || "",
+        };
+
   const newIssue = {
     id: uid(),
-    ...payload,
+    title: payload.title,
+    description: payload.description,
+    category: payload.category || "Other",
     department,
     status: "Pending",
-    priority: payload.priority || "Medium",
+    priority,
+    priorityReason: "Assigned via mock rules",
+    priorityScore: priority === "Critical" ? 40 : priority === "High" ? 30 : priority === "Medium" ? 20 : 10,
+    location,
+    images,
+    voiceNoteText: payload.voiceNoteText || "",
+    reporterId: payload.reporterId || "u1",
+    reportedBy: payload.reportedBy || "Citizen",
     assignedTo: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    timeline: [{ status: "Pending", note: "Issue reported by citizen", at: new Date().toISOString() }],
+    assignedToId: null,
+    upvotes: [],
+    createdAt: now,
+    updatedAt: now,
+    slaDueAt: addHours(now, SLA_HOURS[priority] || 96),
+    timeline: [{ status: "Pending", by: payload.reportedBy || "Citizen", note: "Issue reported by citizen", at: now }],
+    resolutionProof: { images: [], note: "", resolvedAt: null },
+    citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
   };
   issues.unshift(newIssue);
-  return newIssue;
+  return formatIssue(newIssue);
 }
 
-export async function updateIssueStatus(id, status, note, assignedTo) {
-  await delay(400);
+export async function updateIssueStatus(id, status, note = "", extras = {}) {
+  await delay(250);
   const issue = issues.find((i) => i.id === id);
   if (!issue) throw new Error("Issue not found");
+  const now = new Date().toISOString();
   issue.status = status;
-  issue.updatedAt = new Date().toISOString();
-  if (assignedTo !== undefined) issue.assignedTo = assignedTo;
-  issue.timeline.push({ status, note: note || `Status updated to ${status}`, at: issue.updatedAt });
-  return issue;
+  issue.updatedAt = now;
+  if (status === "Resolved") {
+    issue.resolutionProof = {
+      images: extras.proofImages || issue.resolutionProof?.images || [],
+      note: extras.proofNote || note || "",
+      resolvedAt: now,
+    };
+  }
+  issue.timeline.push({ status, by: extras.actorName || "Staff", note: note || `Status updated to ${status}`, at: now });
+  notifications.unshift({
+    id: uid("NTF"),
+    userId: issue.reporterId,
+    issueId: issue.id,
+    title: `Status updated: ${issue.title}`,
+    message: `Your issue is now ${status}.`,
+    read: false,
+    createdAt: now,
+  });
+  return formatIssue(issue);
 }
 
-export async function assignIssue(id, workerName) {
-  await delay(400);
+export async function assignIssue(id, workerIdOrName) {
+  await delay(250);
   const issue = issues.find((i) => i.id === id);
   if (!issue) throw new Error("Issue not found");
-  issue.assignedTo = workerName;
-  issue.status = "Assigned";
-  issue.updatedAt = new Date().toISOString();
-  issue.timeline.push({ status: "Assigned", note: `Assigned to ${workerName}`, at: issue.updatedAt });
-  return issue;
+  const worker = users.find((u) => u.id === workerIdOrName || u.name === workerIdOrName);
+  const now = new Date().toISOString();
+  issue.assignedTo = worker ? worker.name : workerIdOrName;
+  issue.assignedToId = worker ? worker.id : null;
+  issue.status = "In Progress";
+  issue.updatedAt = now;
+  issue.timeline.push({ status: "In Progress", by: "Municipal Admin", note: `Assigned to ${issue.assignedTo}`, at: now });
+  return formatIssue(issue);
 }
 
-// ---------------- WORKERS / DEPARTMENTS ----------------
+export async function toggleUpvote(id, userId = "u1") {
+  await delay(150);
+  const issue = issues.find((i) => i.id === id);
+  if (!issue) throw new Error("Issue not found");
+  const idx = issue.upvotes.indexOf(userId);
+  if (idx >= 0) issue.upvotes.splice(idx, 1);
+  else issue.upvotes.push(userId);
+  issue.priorityScore = (issue.priorityScore || 20) + (idx >= 0 ? -5 : 5);
+  return formatIssue(issue);
+}
+
+export async function confirmResolution(id, payload = {}) {
+  await delay(200);
+  const issue = issues.find((i) => i.id === id);
+  if (!issue) throw new Error("Issue not found");
+  const now = new Date().toISOString();
+  if (payload.action === "reopen") {
+    issue.status = "Pending";
+    issue.citizenConfirmation = { confirmed: false, reopened: true, feedback: payload.reason || payload.feedback || "", rating: null };
+    issue.timeline.push({ status: "Pending", by: "Citizen", note: `Reopened: ${payload.reason || "Issue persists"}`, at: now });
+  } else {
+    issue.citizenConfirmation = { confirmed: true, reopened: false, feedback: payload.feedback || "", rating: payload.rating || null };
+    issue.timeline.push({ status: "Resolved", by: "Citizen", note: `Confirmed resolution (${payload.rating || "-"}/5)`, at: now });
+  }
+  issue.updatedAt = now;
+  return formatIssue(issue);
+}
+
 export async function getWorkers() {
-  await delay(300);
-  return users.filter((u) => u.role === "electrician" || u.role === "fieldworker");
+  await delay(200);
+  return users
+    .filter((u) => u.role === "electrician" || u.role === "field_worker")
+    .map(sanitizeUser);
 }
 
-export const DEPARTMENTS = ["Roads", "Sanitation", "Water Supply", "Electrical", "Town Planning", "General"];
+export async function getNotifications() {
+  await delay(100);
+  return notifications;
+}
+
+export async function markNotificationRead(id) {
+  const n = notifications.find((x) => x.id === id);
+  if (n) n.read = true;
+  return n;
+}
+
+export async function markAllNotificationsRead() {
+  notifications.forEach((n) => {
+    n.read = true;
+  });
+  return { ok: true };
+}
+
+export const DEPARTMENTS = ["Roads", "Sanitation", "Water Supply", "Drainage", "Electrical", "General"];
 export const CATEGORIES = Object.keys(CATEGORY_DEPARTMENT);
 
-// ---------------- STATS ----------------
 export async function getDashboardStats(scopeDepartment) {
-  await delay(300);
+  await delay(200);
   const scoped = scopeDepartment ? issues.filter((i) => i.department === scopeDepartment) : issues;
   const total = scoped.length;
   const pending = scoped.filter((i) => i.status === "Pending").length;
   const inProgress = scoped.filter((i) => i.status === "In Progress" || i.status === "Assigned").length;
   const resolved = scoped.filter((i) => i.status === "Resolved").length;
+  const overdue = scoped.filter((i) => i.status !== "Resolved" && new Date(i.slaDueAt) < new Date()).length;
 
   const byCategory = {};
   scoped.forEach((i) => {
@@ -272,12 +483,75 @@ export async function getDashboardStats(scopeDepartment) {
     byDepartment[i.department] = (byDepartment[i.department] || 0) + 1;
   });
 
+  const leaderboard = DEPARTMENTS.map((dept) => {
+    const list = issues.filter((i) => i.department === dept);
+    const resList = list.filter((i) => i.status === "Resolved");
+    const avgHours =
+      resList.length > 0
+        ? Math.round(
+            resList.reduce((acc, i) => acc + (new Date(i.updatedAt) - new Date(i.createdAt)) / 3600000, 0) /
+              resList.length
+          )
+        : 0;
+    return {
+      department: dept,
+      total: list.length,
+      resolved: resList.length,
+      resolutionRate: list.length ? Math.round((resList.length / list.length) * 100) : 0,
+      avgResolutionHours: avgHours,
+      reopenRate: list.length ? Math.round((list.filter((i) => i.citizenConfirmation?.reopened).length / list.length) * 100) : 0,
+      overdueCount: list.filter((i) => i.status !== "Resolved" && new Date(i.slaDueAt) < new Date()).length,
+    };
+  });
+
   return {
     total,
     pending,
     inProgress,
     resolved,
+    overdue,
     categoryChart: Object.entries(byCategory).map(([name, value]) => ({ name, value })),
     departmentChart: Object.entries(byDepartment).map(([name, value]) => ({ name, value })),
+    leaderboard,
   };
+}
+
+export async function checkDuplicates() {
+  return [];
+}
+
+export async function classifyPreview(text = "") {
+  const t = text.toLowerCase();
+  if (/wire|shock|light|pole|तार|बिजली|लाइट/.test(t)) {
+    return { category: "Streetlight / Electrical", priority: /live|wire|spark|करंट/.test(t) ? "Critical" : "High", department: "Electrical", reason: "Electrical keyword match" };
+  }
+  if (/pothole|road|गड्ढा|सड़क/.test(t)) {
+    return { category: "Pothole / Roads", priority: "High", department: "Roads", reason: "Road keyword match" };
+  }
+  if (/water|pipe|leak|पानी|पाइप/.test(t)) {
+    return { category: "Water Leakage", priority: "High", department: "Water Supply", reason: "Water keyword match" };
+  }
+  if (/drain|manhole|नाला|मैनहोल/.test(t)) {
+    return { category: "Drainage", priority: /open manhole|खुला मैनहोल/.test(t) ? "Critical" : "Medium", department: "Drainage", reason: "Drainage keyword match" };
+  }
+  if (/garbage|trash|कचरा|गंदगी/.test(t)) {
+    return { category: "Garbage / Sanitation", priority: "Medium", department: "Sanitation", reason: "Sanitation keyword match" };
+  }
+  return { category: "Other", priority: "Low", department: "General", reason: "Default fallback" };
+}
+
+export async function reverseGeocode(lat, lng) {
+  return { address: `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}, Ranchi`, ward: "" };
+}
+
+export async function mergeIssues() {
+  return { ok: true };
+}
+
+export async function flagIssue() {
+  return { ok: true };
+}
+
+export async function uploadImages() {
+  return [];
 }

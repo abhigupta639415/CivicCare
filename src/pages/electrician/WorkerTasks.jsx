@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
 import { useAuth } from "../../context/AuthContext";
-import { getIssues, updateIssueStatus } from "../../api/mockApi";
+import { getIssues, updateIssueStatus } from "../../api";
 import { Loading, EmptyState } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge } from "../../components/Badges";
 import IssueDetailModal from "../../components/IssueDetailModal";
@@ -44,7 +44,7 @@ export default function WorkerTasks({ role = "electrician", title = "My Tasks", 
                   <tr key={i.id}>
                     <td>{i.id}</td>
                     <td>{i.title}</td>
-                    <td>{i.location}</td>
+                    <td>{typeof i.location === "string" ? i.location : i.location?.address || i.locationText}</td>
                     <td><PriorityBadge priority={i.priority} /></td>
                     <td><StatusBadge status={i.status} /></td>
                     <td><button className="btn btn-outline btn-sm" onClick={() => setSelected(i)}>Open</button></td>

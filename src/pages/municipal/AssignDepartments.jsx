@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
-import { getIssues, getWorkers, assignIssue } from "../../api/mockApi";
+import { getIssues, getWorkers, assignIssue } from "../../api";
 import { Loading, EmptyState } from "../../components/IssueCard";
 import { PriorityBadge } from "../../components/Badges";
 import IssueDetailModal from "../../components/IssueDetailModal";
@@ -34,10 +34,10 @@ export default function AssignDepartments() {
         <div className="issue-grid">
           {issues.map((issue) => (
             <div key={issue.id} className="issue-card">
-              <img src={issue.image} alt={issue.title} />
+              <img src={issue.images?.[0] || issue.image} alt={issue.title} />
               <div className="body">
                 <h4>{issue.title}</h4>
-                <div className="loc">📍 {issue.location}</div>
+                <div className="loc">📍 {typeof issue.location === "string" ? issue.location : issue.location?.address || issue.locationText}</div>
                 <p className="desc">{issue.department} Department</p>
                 <div className="meta-row">
                   <PriorityBadge priority={issue.priority} />

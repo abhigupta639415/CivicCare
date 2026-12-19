@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "./DashboardLayout";
 import { useAuth } from "../context/AuthContext";
-import { getIssues } from "../api/mockApi";
+import { getIssues } from "../api";
 import { Loading, EmptyState } from "./IssueCard";
 import { StatusBadge, PriorityBadge } from "./Badges";
 
@@ -31,7 +31,7 @@ export default function CompletedJobs({ title = "Completed Jobs" }) {
                   <tr key={i.id}>
                     <td>{i.id}</td>
                     <td>{i.title}</td>
-                    <td>{i.location}</td>
+                    <td>{typeof i.location === "string" ? i.location : i.location?.address || i.locationText}</td>
                     <td><PriorityBadge priority={i.priority} /></td>
                     <td><StatusBadge status={i.status} /></td>
                     <td>{new Date(i.updatedAt).toLocaleDateString()}</td>

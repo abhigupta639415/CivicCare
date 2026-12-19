@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
 import { useAuth } from "../../context/AuthContext";
-import { getIssues } from "../../api/mockApi";
+import { getIssues } from "../../api";
 import { IssueCard, Loading, EmptyState } from "../../components/IssueCard";
 import IssueDetailModal from "../../components/IssueDetailModal";
 

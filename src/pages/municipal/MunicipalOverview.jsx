@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
-import { getDashboardStats, getIssues } from "../../api/mockApi";
+import { getDashboardStats, getIssues } from "../../api";
 import { Loading } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge } from "../../components/Badges";
 import {

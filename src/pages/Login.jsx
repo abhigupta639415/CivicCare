@@ -1,20 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getRoleHome } from "../utils/roles";
 
+const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === "true";
+
+// Emails only — demo passwords are configured in server seed script (never in client code).
 const DEMO_ACCOUNTS = [
   { role: "Citizen", email: "citizen@civiccare.com" },
   { role: "Municipal Admin", email: "municipal@civiccare.com" },
   { role: "Electrician", email: "electrician@civiccare.com" },
   { role: "Field Worker", email: "fieldworker@civiccare.com" },
 ];
-
-const ROLE_HOME = {
-  citizen: "/citizen",
-  municipal: "/municipal",
-  electrician: "/electrician",
-  fieldworker: "/fieldworker",
-};
 
 export default function Login() {
   const [mode, setMode] = useState("login");
@@ -34,7 +31,7 @@ export default function Login() {
     setLoading(true);
     try {
       const user = mode === "login" ? await login(form.email, form.password) : await signup(form);
-      navigate(ROLE_HOME[user.role] || "/citizen");
+      navigate(getRoleHome(user.role));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -95,9 +92,11 @@ export default function Login() {
           )}
         </p>
 
-        {mode === "login" && (
+        {mode === "login" && SHOW_DEMO && (
           <div className="demo-accounts">
-            <p style={{ marginBottom: 8, fontWeight: 600, color: "#374151" }}>Demo accounts (password: 1234)</p>
+            <p style={{ marginBottom: 8, fontWeight: 600, color: "#374151" }}>
+              Demo accounts (use password configured in seed script)
+            </p>
             {DEMO_ACCOUNTS.map((d) => (
               <div className="row" key={d.email}>
                 <span>{d.role}</span>

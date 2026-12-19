@@ -2,15 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import { useAuth } from "../../context/AuthContext";
-import { createIssue, CATEGORIES } from "../../api/mockApi";
+import { createIssue, CATEGORIES } from "../../api";
 
 const PLACEHOLDER_IMAGES = {
-  Pothole: "https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=60",
-  Garbage: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=600&q=60",
+  "Pothole / Roads": "https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=60",
+  "Garbage / Sanitation": "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=600&q=60",
   "Water Leakage": "https://images.unsplash.com/photo-1591926092569-e0f0c1660c4f?w=600&q=60",
-  Streetlight: "https://images.unsplash.com/photo-1542401886-65d6c61db217?w=600&q=60",
+  "Streetlight / Electrical": "https://images.unsplash.com/photo-1542401886-65d6c61db217?w=600&q=60",
   Drainage: "https://images.unsplash.com/photo-1620121478247-ec786b9be2fa?w=600&q=60",
-  "Illegal Construction": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=60",
+  Other: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=60",
 };
 
 export default function ReportIssue() {

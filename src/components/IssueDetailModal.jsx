@@ -31,14 +31,14 @@ export default function IssueDetailModal({ issue, onClose, statusOptions, onUpda
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ position: "relative" }}>
         <button className="close-x" onClick={onClose}>✕</button>
-        <img src={issue.image} alt={issue.title} className="preview-img" />
+        <img src={issue.images?.[0] || issue.image || "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&q=60"} alt={issue.title} className="preview-img" />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: 14 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>{issue.title}</h2>
           <StatusBadge status={issue.status} />
         </div>
         <p style={{ color: "#6b7280", fontSize: 13, margin: "6px 0" }}>{issue.id} · {issue.department} Department</p>
         <p style={{ fontSize: 14 }}>{issue.description}</p>
-        <p style={{ fontSize: 13, color: "#6b7280" }}>📍 {issue.location}</p>
+        <p style={{ fontSize: 13, color: "#6b7280" }}>📍 {typeof issue.location === "string" ? issue.location : issue.location?.address || issue.locationText}</p>
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <PriorityBadge priority={issue.priority} />
           <span className="badge" style={{ background: "#f3f4f6", color: "#374151" }}>
