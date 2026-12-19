@@ -72,9 +72,10 @@ function HeatLayer({ issues }) {
 
     const palette = getMapPalette();
     const layer = createHeatLayer(points, {
-      radius: 28,
-      blur: 18,
-      maxZoom: 16,
+      radius: 34,
+      blur: 22,
+      minOpacity: 0.38,
+      maxZoom: 13,
       gradient: { 0.25: palette.progress, 0.55: palette.medium, 0.85: palette.high, 1.0: palette.critical },
     });
     map.addLayer(layer);
