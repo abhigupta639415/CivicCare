@@ -13,28 +13,8 @@ import { getDashboardStats, getIssues } from "../../api";
 import { Loading } from "../../components/IssueCard";
 import { StatusBadge, PriorityBadge, SlaBadge } from "../../components/Badges";
 
-function readChartTokens() {
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return {
-      palette: ["currentColor"],
-      gridColor: "currentColor",
-      axisColor: "currentColor",
-      surface: "Canvas",
-      border: "CanvasText",
-      text: "CanvasText",
-    };
-  }
-  const styles = getComputedStyle(document.documentElement);
-  const v = (name) => styles.getPropertyValue(name).trim();
-  return {
-    palette: [v("--chart-1"), v("--chart-2"), v("--chart-3"), v("--chart-4"), v("--chart-5"), v("--chart-6")],
-    gridColor: v("--chart-grid"),
-    axisColor: v("--chart-axis"),
-    surface: v("--surface"),
-    border: v("--border"),
-    text: v("--text"),
-  };
-}
+const LIGHT_COLORS = ["#0E5E6F", "#1D4ED8", "#E8A33D", "#15803D", "#B91C1C", "#5B6675"];
+const DARK_COLORS = ["#3FB8C9", "#60A5FA", "#F0B357", "#4ADE80", "#F87171", "#94A3AB"];
 
 export default function MunicipalOverview() {
   const { theme } = useTheme();
@@ -42,23 +22,20 @@ export default function MunicipalOverview() {
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState(null);
   const [error, setError] = useState("");
-  const [chartTokens, setChartTokens] = useState(readChartTokens);
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setChartTokens(readChartTokens()));
-    return () => cancelAnimationFrame(id);
-  }, [theme]);
-
-  const { palette, gridColor, axisColor, surface, border, text } = chartTokens;
+  const isDark = theme === "dark";
+  const palette = isDark ? DARK_COLORS : LIGHT_COLORS;
+  const gridColor = isDark ? "#24343B" : "#E3E7EC";
+  const axisColor = isDark ? "#94A3AB" : "#5B6675";
   const tooltipStyle = {
-    backgroundColor: surface,
-    borderColor: border,
-    color: text,
+    backgroundColor: isDark ? "#121B1F" : "#FFFFFF",
+    borderColor: isDark ? "#24343B" : "#E3E7EC",
+    color: isDark ? "#E6EDF0" : "#0F172A",
     borderRadius: 8,
     fontSize: 13,
   };
   const tooltipItemStyle = {
-    color: text,
+    color: isDark ? "#E6EDF0" : "#0F172A",
   };
 
   useEffect(() => {

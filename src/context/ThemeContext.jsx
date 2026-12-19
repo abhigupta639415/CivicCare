@@ -52,7 +52,7 @@ export function ThemeProvider({ children }) {
       // ignore
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0B0F17" : "#111827");
+    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0E2A31" : "#0A3540");
   }, [theme]);
 
   useEffect(() => {

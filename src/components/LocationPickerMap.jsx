@@ -4,7 +4,7 @@ import { Crosshair } from "lucide-react";
 import { createPinIcon, RANCHI_CENTER } from "../utils/leafletIcons";
 import { reverseGeocode } from "../api";
 
-const pinIcon = createPinIcon(undefined, 34);
+const pinIcon = createPinIcon("#0E5E6F", 34);
 
 function MapRecenter({ center }) {
   const map = useMap();
