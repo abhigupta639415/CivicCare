@@ -1,55 +1,176 @@
-# CivicCare — React Version
+# CivicCare — Crowdsourced Civic Issue Reporting & Resolution System
 
-A React (Vite) rebuild of the original CivicCare HTML/CSS/JS Smart India Hackathon project. Citizens report civic issues (potholes, garbage, water leakage, streetlights); the system routes them to the right department and role-based dashboards let staff track and resolve them.
+**Smart India Hackathon 2025 · Problem Statement SIH25031**  
+Government of Jharkhand · Clean & Green Technology
 
-## What changed from the original repo
-The original project was a single-page app using React via CDN `<script>` tags + Babel-in-browser (`app.js`, `index.html`, `style.css`) with one dashboard view. This version is a proper Vite + React project with:
-- Real component structure, React Router, and a context-based auth layer
-- A **mock API module** (`src/api/mockApi.js`) simulating network calls/delay — swap it for real `fetch`/`axios` calls to a backend later
-- **Four separate role-based UIs**, each with its own sidebar/navigation and views:
-  - **Citizen** — report issues, view personal dashboard, track "My Complaints"
-  - **Municipal Admin** — city-wide overview with charts, all-complaints table, assign issues to workers
-  - **Electrician** — task queue for electrical complaints (streetlights etc.), completed jobs log
-  - **Field Worker** — task queue for sanitation/roads/water complaints, completed jobs log
+Live frontend: https://civic-care-navy.vercel.app
 
-## Demo accounts (password: `1234`)
-| Role | Email |
-|---|---|
-| Citizen | citizen@civiccare.com |
-| Municipal Admin | municipal@civiccare.com |
-| Electrician | electrician@civiccare.com |
-| Field Worker | fieldworker@civiccare.com |
+---
 
-You can also sign up as a new citizen from the login screen.
+## Solution Overview
 
-## Getting started
+CivicCare connects citizens, municipal administrators, electricians, and field workers in one accountable workflow:
+
+1. **Easy Reporting:** Attach up to 3 compressed photos (camera or gallery), auto-detect GPS location with a draggable Leaflet/OpenStreetMap pin, reverse-geocode addresses via backend-proxied Nominatim, and dictate complaints in **English or Hindi** using the Web Speech API.
+2. **Smart Categorization & Prioritization:** Server-side pluggable classifier (`server/src/services/classifier.js`) supporting **English + Hindi keyword rules** (with optional Gemini API hook via `CLASSIFIER_PROVIDER=gemini`). Critical hazards (open manhole, live wire, major water main break) are automatically flagged **Critical** (24h SLA).
+3. **Auto-Routing:** Issues are mapped to the responsible department/role (Electrical → Electrician; Roads/Sanitation/Water/Drainage → Field Worker) and Ranchi ward/zone. Admins can manually reassign anytime.
+4. **Resolution Proof & Accountability:** Staff must attach an **after photo** to mark an issue Resolved. Citizens inspect side-by-side **Before / After** evidence, then **Confirm & Rate (1–5 stars)** or **Reopen** with a reason. Full `who / what / when` activity timelines are visible to every role.
+5. **Differentiators:** Duplicate detection (~50m + category + text similarity) with one-click upvote, admin duplicate merging, priority-boosting upvotes, **Public Issue Map** with marker clustering, **Admin Heatmap**, **Department Leaderboard**, **SLA overdue alerts**, and spam control (per-user rate limits + admin hide/restore).
+6. **Inclusion & Reliability:** **English / Hindi** (`react-i18next`), **PWA** (manifest + service worker), **offline report queue** with automatic sync, responsive mobile drawer, keyboard-accessible dialogs, skeletons, and error boundary.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Citizen["Citizen / Staff Browser (React + Vite PWA)"] -->|HTTPS + JWT| API["Node.js / Express API (/server)"]
+  Citizen -.->|Offline Queue| Local["localStorage + Service Worker"]
+  API --> Mongo["MongoDB Atlas (Mongoose)"]
+  API --> Cloud["Cloudinary (Image Storage)"]
+  API --> Nom["OpenStreetMap Nominatim (Cached Proxy)"]
+  API --> Mail["Nodemailer SMTP (Optional)"]
+  API --> AI["Classifier (EN+HI Rules / Optional Gemini)"]
+```
+
+---
+
+## Project Structure
+
+```
+civiccare/
+├── public/                 # manifest.json, sw.js, icon.svg
+├── src/
+│   ├── api/                # index.js facade, client.js (real REST), mockApi.js (VITE_USE_MOCK=true)
+│   ├── components/         # DashboardLayout, IssueCard, IssueDetailModal, LocationPickerMap,
+│   │                       # VoiceInputButton, NotificationBell, LanguageSwitcher, Badges, ErrorBoundary
+│   ├── context/            # AuthContext (JWT + /auth/me hydration)
+│   ├── i18n/               # English & Hindi translations
+│   ├── pages/
+│   │   ├── Login.jsx
+│   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
+│   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
+│   │   ├── municipal/      # MunicipalOverview (+ leaderboard), AllComplaints, AssignDepartments
+│   │   ├── electrician/    # ElectricianTasks, ElectricianCompleted, WorkerTasks
+│   │   └── fieldworker/    # FieldworkerTasks, FieldworkerCompleted
+│   ├── styles/global.css
+│   └── utils/              # roles.js, imageCompress.js, leafletIcons.js, offlineQueue.js
+├── server/
+│   ├── src/
+│   │   ├── config/         # env.js, db.js, constants.js (SLA, categories, Ranchi wards)
+│   │   ├── middleware/     # auth.js (JWT/RBAC), errorHandler.js, rateLimiters.js, upload.js
+│   │   ├── models/         # User.js, Issue.js (2dsphere geo index), Notification.js
+│   │   ├── routes/         # auth, issues, stats, notifications, uploads, geocode
+│   │   ├── services/       # classifier, storage, notifications, geocode, duplicates
+│   │   ├── app.js, index.js, seed.js
+│   └── tests/services.test.js
+├── render.yaml             # Render backend blueprint
+└── vercel.json             # Vercel SPA rewrite rules
+```
+
+---
+
+## Local Setup
+
+### 1. Backend (`/server`)
 ```bash
+cd server
+cp .env.example .env       # Fill in MONGO_URI, JWT_SECRET, SEED_DEMO_PASSWORD (and optional Cloudinary/SMTP)
 npm install
-npm run dev
+npm run seed               # Seeds 6 users + 8 Ranchi issues
+npm test                   # Runs unit tests (classifier, duplicates, SLA, wards)
+npm run dev                # Starts API on http://localhost:5000
 ```
-Then open the printed local URL (default `http://localhost:5173`).
 
-To build for production:
+### 2. Frontend (root)
 ```bash
-npm run build
-npm run preview
+cp .env.example .env.local # Set VITE_API_URL=http://localhost:5000/api
+npm install
+npm run dev                # Starts Vite on http://localhost:5173
 ```
 
-## Project structure
-```
-src/
-  api/mockApi.js          # dummy backend: auth, issues CRUD, stats
-  context/AuthContext.jsx # login/signup/logout + session persistence
-  components/             # DashboardLayout, IssueCard, badges, modal, etc.
-  pages/
-    Login.jsx
-    citizen/               # CitizenDashboard, ReportIssue, MyComplaints
-    municipal/              # MunicipalOverview, AllComplaints, AssignDepartments
-    electrician/            # WorkerTasks, ElectricianTasks, ElectricianCompleted
-    fieldworker/            # FieldworkerTasks, FieldworkerCompleted
-  styles/global.css
-```
+> **Mock Mode (no backend required):** set `VITE_USE_MOCK=true` in `.env.local`.
 
-## Connecting a real backend
-Replace the functions in `src/api/mockApi.js` (`loginApi`, `getIssues`, `createIssue`, `updateIssueStatus`, `assignIssue`, `getDashboardStats`, etc.) with real HTTP calls — every page already calls these functions and awaits a promise, so no component code needs to change.
-# CivicCare
+---
+
+## Environment Variables
+
+### Frontend (`.env.example`)
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Backend API base URL (e.g. `http://localhost:5000/api` or `https://civiccare-api.onrender.com/api`) |
+| `VITE_USE_MOCK` | `true` to use in-memory mock API instead of backend |
+| `VITE_SHOW_DEMO` | `true` to show demo email hints on the login screen (no passwords shown) |
+
+### Backend (`server/.env.example`)
+| Variable | Purpose |
+|---|---|
+| `PORT` | Server port (default `5000`) |
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Strong random secret for signing JWTs |
+| `JWT_EXPIRES_IN` | Token lifetime (default `7d`) |
+| `CLIENT_ORIGIN` | Comma-separated allowed CORS origins |
+| `CLOUDINARY_CLOUD_NAME` / `API_KEY` / `API_SECRET` | Image storage (falls back to local `server/uploads/` in dev if unset) |
+| `CLASSIFIER_PROVIDER` | `rules` (default EN+HI keyword classifier) or `gemini` |
+| `AI_API_KEY` | Optional API key when using `CLASSIFIER_PROVIDER=gemini` |
+| `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` / `FROM` | Optional Nodemailer email notifications |
+| `SEED_DEMO_PASSWORD` | Password used **only** by `npm run seed` for demo accounts |
+
+---
+
+## API Endpoints
+
+| Method | Path | Auth / Role | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Health check & active storage/classifier mode |
+| `POST` | `/api/auth/register` | Public | Register citizen account |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT |
+| `GET` | `/api/auth/me` | Auth | Current authenticated user profile |
+| `GET` | `/api/auth/workers` | Admin | List electricians & field workers |
+| `GET` | `/api/issues/public` | Public | Public map issues (PII stripped) |
+| `POST` | `/api/issues/classify` | Auth | Live category/priority/department preview |
+| `POST` | `/api/issues/check-duplicates` | Auth | Find open similar issues within ~50m |
+| `GET` | `/api/issues` | Auth (RBAC) | Citizens: own; Staff: dept/assigned; Admin: all |
+| `POST` | `/api/issues` | Auth (10/hr) | Create report with auto-triage, SLA & auto-routing |
+| `GET` | `/api/issues/:id` | Auth (RBAC) | Single issue details & timeline |
+| `PATCH` | `/api/issues/:id/status` | Staff/Admin | Update status (`Resolved` requires proof photo) |
+| `PATCH` | `/api/issues/:id/assign` | Admin | Manually assign/reassign worker |
+| `POST` | `/api/issues/:id/upvote` | Auth | Toggle upvote & update priority score |
+| `POST` | `/api/issues/:id/confirm` | Citizen/Admin | Confirm (+ 1–5 rating) or reopen with reason |
+| `POST` | `/api/issues/:id/merge` | Admin | Merge duplicate report into primary issue |
+| `PATCH` | `/api/issues/:id/flag` | Auth (hide: Admin) | Flag spam or hide/restore report |
+| `GET` | `/api/stats` | Auth | Dashboard counts, charts, leaderboard & heatmap |
+| `GET` | `/api/notifications` | Auth | User notifications + unread count |
+| `PATCH` | `/api/notifications/:id/read` | Auth | Mark one notification read |
+| `PATCH` | `/api/notifications/read-all` | Auth | Mark all notifications read |
+| `POST` | `/api/uploads/images` | Auth | Upload up to 3 images (Cloudinary / dev fallback) |
+| `GET` | `/api/geocode/reverse` | Public | Rate-limited cached Nominatim reverse geocode |
+
+---
+
+## Seeded Demo Accounts (Local / Staging Only)
+
+Run `npm run seed` inside `/server`. All demo accounts receive the password from `SEED_DEMO_PASSWORD` in `server/.env` (never hardcoded in the frontend UI):
+
+| Role | Email | Ward / Area |
+|---|---|---|
+| Citizen | `citizen@civiccare.com` | Ward 12 · Lalpur |
+| Municipal Admin | `municipal@civiccare.com` | Ranchi Municipal HQ |
+| Electrician | `electrician@civiccare.com` | Zone A · Electrical |
+| Field Worker | `fieldworker@civiccare.com` | Zone B · Sanitation |
+
+---
+
+## Deployment
+
+### Backend → Render
+1. Push this repo to GitHub.
+2. In Render, choose **New → Blueprint** and select `render.yaml` (or create a Web Service with Root Directory `server`, Build `npm install`, Start `npm start`, Health Check `/api/health`).
+3. Set `MONGO_URI`, `CLOUDINARY_*`, and `CLIENT_ORIGIN` (your Vercel URL). `JWT_SECRET` is auto-generated.
+4. Run `npm run seed` once via Render Shell (with `SEED_DEMO_PASSWORD` set) if you want sample Ranchi data.
+
+### Frontend → Vercel
+1. Set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`.
+2. Set `VITE_USE_MOCK=false` and `VITE_SHOW_DEMO=false` (or `true` if you want email hints shown on the login screen for evaluators).
+3. `vercel.json` is already configured for React Router SPA rewrites.
+4. Redeploy.

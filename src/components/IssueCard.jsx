@@ -53,7 +53,16 @@ export function IssueCard({ issue, onClick, onUpvote, currentUserId }) {
 }
 
 export function Loading({ label = "Loading..." }) {
-  return <div className="loading-screen">{label}</div>;
+  return (
+    <div className="skeleton-wrap" role="status" aria-live="polite" aria-label={label}>
+      <div className="skeleton-row">
+        <div className="skeleton-card" />
+        <div className="skeleton-card" />
+        <div className="skeleton-card" />
+      </div>
+      <div className="muted-sm" style={{ textAlign: "center", marginTop: 10 }}>{label}</div>
+    </div>
+  );
 }
 
 export function EmptyState({ icon = "📭", text = "Nothing here yet" }) {
