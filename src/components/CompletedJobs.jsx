@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "./DashboardLayout";
+import DataTable from "./DataTable";
 import { useAuth } from "../context/AuthContext";
 import { getIssues } from "../api";
-import { Loading, EmptyState } from "./IssueCard";
+import { Loading } from "./IssueCard";
 import { StatusBadge, PriorityBadge } from "./Badges";
 
 export default function CompletedJobs({ title = "Completed Jobs" }) {
@@ -15,33 +16,28 @@ export default function CompletedJobs({ title = "Completed Jobs" }) {
       .catch(() => setIssues([]));
   }, [user.id]);
 
+  const columns = [
+    { key: "id", header: "ID" },
+    { key: "title", header: "Issue" },
+    { key: "location", header: "Location", render: (i) => (typeof i.location === "string" ? i.location : i.location?.address || i.locationText) },
+    { key: "priority", header: "Priority", render: (i) => <PriorityBadge priority={i.priority} /> },
+    { key: "status", header: "Status", render: (i) => <StatusBadge status={i.status} /> },
+    { key: "resolvedOn", header: "Resolved On", render: (i) => new Date(i.updatedAt).toLocaleDateString() },
+  ];
+
   return (
-    <DashboardLayout title={title} subtitle="Jobs you've successfully resolved">
+    <DashboardLayout title={title} subtitle="Jobs you have successfully resolved with proof">
       {!issues ? (
         <Loading />
-      ) : issues.length === 0 ? (
-        <EmptyState text="You haven't completed any jobs yet." />
       ) : (
         <div className="panel" style={{ padding: 0 }}>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr><th>ID</th><th>Issue</th><th>Location</th><th>Priority</th><th>Status</th><th>Resolved On</th></tr>
-              </thead>
-              <tbody>
-                {issues.map((i) => (
-                  <tr key={i.id}>
-                    <td>{i.id}</td>
-                    <td>{i.title}</td>
-                    <td>{typeof i.location === "string" ? i.location : i.location?.address || i.locationText}</td>
-                    <td><PriorityBadge priority={i.priority} /></td>
-                    <td><StatusBadge status={i.status} /></td>
-                    <td>{new Date(i.updatedAt).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={issues}
+            rowKey="id"
+            caption="Completed jobs history"
+            emptyText="You haven't completed any jobs yet."
+          />
         </div>
       )}
     </DashboardLayout>
