@@ -1,0 +1,252 @@
+/* ==========================================================================
+   CivicCare Design Tokens — Indian Government Portal Theme (GIGW / WCAG AA)
+   Supports: light | dark, high-contrast mode, root text scaling (A-/A/A+)
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --line-height: 1.6;
+
+  /* Spacing scale (4/8/12/16/24/32/48) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Layout */
+  --max-width: 75rem; /* 1200px */
+
+  /* Shape & Depth (subtle official feel: 4-6px radius, 1px borders, light shadows) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius: 6px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --transition: 150ms ease;
+
+  /* Tricolor accents (decorative strips & borders) */
+  --tricolor-saffron: #FF9933;
+  --tricolor-white: #FFFFFF;
+  --tricolor-green: #138808;
+
+  /* Default: Light theme */
+  --bg: #F4F6FB;
+  --surface: #FFFFFF;
+  --surface-alt: #EAEFF8;
+  --surface-inset: #F8FAFD;
+  --text: #1A2233;
+  --muted: #55627A;
+  --border: #D5DCEA;
+  --border-strong: #94A3B8;
+
+  --primary: #14307A;
+  --primary-hover: #0F2560;
+  --primary-contrast: #FFFFFF;
+  --primary-soft: #E8EEF9;
+
+  --nav-bg: #14307A;
+  --nav-text: #FFFFFF;
+  --nav-hover: #0F2560;
+  --nav-active-bg: #0B1B4A;
+  --nav-active-accent: #FF9933;
+
+  --utility-bg: #EAEFF8;
+  --utility-text: #1A2233;
+  --footer-bg: #0F2560;
+  --footer-text: #E8EDF8;
+  --footer-muted: #C5D0E6;
+
+  --saffron: #FF9933;
+  --saffron-text: #7C3A00; /* 7.85:1 on #FFF4E5 */
+  --saffron-bg: #FFF4E5;
+  --saffron-border: #F5C37E;
+
+  --green: #138808;
+  --green-text: #0B5E04; /* 7.27:1 on #EBF7EA */
+  --green-bg: #EBF7EA;
+  --green-border: #9FD49B;
+
+  --info: #14307A;
+  --info-text: #14307A; /* 10.4:1 on #E8EEF9 */
+  --info-bg: #E8EEF9;
+  --info-border: #AFC3E8;
+
+  --danger: #B3261E;
+  --danger-text: #8C1D18; /* 7.96:1 on #FCECEB */
+  --danger-bg: #FCECEB;
+  --danger-border: #E5A9A5;
+
+  --critical-bg: #6E1410;
+  --critical-text: #FFFFFF;
+
+  --focus-ring: #14307A;
+  --shadow-sm: 0 1px 2px rgba(20, 48, 122, 0.06);
+  --shadow-md: 0 4px 12px rgba(20, 48, 122, 0.08);
+  --shadow-modal: 0 12px 32px rgba(10, 16, 32, 0.24);
+  --overlay: rgba(10, 16, 32, 0.58);
+
+  --skeleton-base: #E2E7F1;
+  --skeleton-shine: #F1F4FA;
+
+  /* Chart colors */
+  --chart-grid: #DCE2EE;
+  --chart-axis: #55627A;
+  --chart-series-1: #14307A;
+  --chart-series-2: #2A5BC0;
+  --chart-series-3: #C96A00;
+  --chart-series-4: #138808;
+  --chart-series-5: #B3261E;
+  --chart-series-6: #5C4B99;
+
+  /* Aliases for legacy class compatibility */
+  --card: var(--surface);
+  --primary-dark: var(--primary-hover);
+  --secondary: var(--info);
+  --success: var(--green);
+  --warning: var(--saffron-text);
+  --shadow: var(--shadow-sm);
+}
+
+/* ---------- Dark Theme ---------- */
+[data-theme="dark"] {
+  --bg: #0A1020;
+  --surface: #111A30;
+  --surface-alt: #18233F;
+  --surface-inset: #0E1629;
+  --text: #E8EDF8;
+  --muted: #A3B0CA;
+  --border: #2A3858;
+  --border-strong: #4A5E8A;
+
+  --primary: #5B8DEF;
+  --primary-hover: #7AA3F3;
+  --primary-contrast: #0A1020; /* 5.87:1 contrast on #5B8DEF */
+  --primary-soft: #142447;
+
+  --nav-bg: #111A30;
+  --nav-text: #E8EDF8;
+  --nav-hover: #18233F;
+  --nav-active-bg: #1D2C52;
+  --nav-active-accent: #FFA94D;
+
+  --utility-bg: #080D1B;
+  --utility-text: #E8EDF8;
+  --footer-bg: #080D1B;
+  --footer-text: #E8EDF8;
+  --footer-muted: #A3B0CA;
+
+  --saffron: #FFA94D;
+  --saffron-text: #FFC27A; /* 10.23:1 on #2B1E0E */
+  --saffron-bg: #2B1E0E;
+  --saffron-border: #7A5220;
+
+  --green: #4CC38A;
+  --green-text: #7AE0AF; /* 9.67:1 on #0F291E */
+  --green-bg: #0F291E;
+  --green-border: #236B4B;
+
+  --info: #5B8DEF;
+  --info-text: #9DC0FF; /* 8.32:1 on #142447 */
+  --info-bg: #142447;
+  --info-border: #2D4D8C;
+
+  --danger: #FF8A80;
+  --danger-text: #FFA69E; /* 8.83:1 on #331618 */
+  --danger-bg: #331618;
+  --danger-border: #7A3236;
+
+  --critical-bg: #9E1F1A;
+  --critical-text: #FFFFFF;
+
+  --focus-ring: #FFA94D;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 16px 36px rgba(0, 0, 0, 0.65);
+  --overlay: rgba(3, 6, 14, 0.78);
+
+  --skeleton-base: #18233F;
+  --skeleton-shine: #223156;
+
+  --chart-grid: #243252;
+  --chart-axis: #A3B0CA;
+  --chart-series-1: #5B8DEF;
+  --chart-series-2: #7CC4FA;
+  --chart-series-3: #FFA94D;
+  --chart-series-4: #4CC38A;
+  --chart-series-5: #FF8A80;
+  --chart-series-6: #B794F6;
+}
+
+/* ---------- High-Contrast Overrides ---------- */
+[data-contrast="high"][data-theme="light"] {
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-alt: #F0F0F0;
+  --surface-inset: #FFFFFF;
+  --text: #000000;
+  --muted: #1A1A1A;
+  --border: #000000;
+  --border-strong: #000000;
+  --border-width: 2px;
+  --primary: #00237A;
+  --primary-hover: #00154D;
+  --focus-ring: #000000;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+
+[data-contrast="high"][data-theme="dark"] {
+  --bg: #000000;
+  --surface: #050505;
+  --surface-alt: #141414;
+  --surface-inset: #050505;
+  --text: #FFFFFF;
+  --muted: #E5E5E5;
+  --border: #FFFFFF;
+  --border-strong: #FFFFFF;
+  --border-width: 2px;
+  --primary: #FFD43B;
+  --primary-hover: #FFE066;
+  --primary-contrast: #000000;
+  --nav-bg: #000000;
+  --nav-active-bg: #1F1F1F;
+  --nav-active-accent: #FFD43B;
+  --focus-ring: #FFD43B;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+
+/* ---------- Root Text Size Scaling (A- / A / A+) ---------- */
+html {
+  font-size: 16px;
+}
+html[data-font-scale="sm"] {
+  font-size: 14px;
+}
+html[data-font-scale="md"] {
+  font-size: 16px;
+}
+html[data-font-scale="lg"] {
+  font-size: 18px;
+}
+
+/* ---------- Reduced Motion Respect ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

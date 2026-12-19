@@ -1,15 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light" data-contrast="normal" data-font-scale="md">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#14307A" />
   <meta name="description" content="CivicCare — Crowdsourced Civic Issue Reporting and Resolution System for Ranchi, Jharkhand (SIH25031)." />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <title>CivicCare — Civic Issue Reporting &amp; Resolution</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>CivicCare — Crowdsourced Civic Issue Reporting &amp; Resolution</title>
+  <script>
+    // Apply saved theme, contrast, text size, and language before first paint (no flash)
+    (function () {
+      try {
+        var root = document.documentElement;
+        var savedTheme = localStorage.getItem("civiccare_theme");
+        var theme = savedTheme === "dark" || savedTheme === "light"
+          ? savedTheme
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        root.setAttribute("data-theme", theme);
+        var contrast = localStorage.getItem("civiccare_contrast") === "high" ? "high" : "normal";
+        root.setAttribute("data-contrast", contrast);
+        var scale = localStorage.getItem("civiccare_font_scale");
+        if (scale === "sm" || scale === "md" || scale === "lg") {
+          root.setAttribute("data-font-scale", scale);
+        }
+        var lang = localStorage.getItem("civiccare_lang");
+        if (lang === "hi" || lang === "en") root.setAttribute("lang", lang);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="root"></div>
