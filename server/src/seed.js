@@ -1,98 +1,22 @@
 import dotenv from "dotenv";
-import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
-import { User } from "./models/User.js";
 import { Issue } from "./models/Issue.js";
 import { Notification } from "./models/Notification.js";
-import { ROLES, computeSlaDueDate } from "./config/constants.js";
+import { computeSlaDueDate } from "./config/constants.js";
+import { DEMO_USERS, getDemoPassword, upsertDemoUsers } from "./services/demoUsers.js";
 
 dotenv.config();
-
-// Password comes ONLY from env (or a safe local dev prompt value — never shipped in frontend code).
-const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || "civiccare-demo-2025";
 
 function daysAgo(n) {
   return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 }
 
 async function seed() {
+  const demoPassword = getDemoPassword();
   await connectDB();
 
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-
-  const userSeeds = [
-    {
-      name: "Riya Sharma",
-      email: "citizen@civiccare.com",
-      role: ROLES.CITIZEN,
-      department: null,
-      phone: "9876543210",
-      ward: "Ward 12",
-      zone: "Zone B - Central",
-      area: "Lalpur, Ranchi",
-    },
-    {
-      name: "Anil Verma",
-      email: "municipal@civiccare.com",
-      role: ROLES.ADMIN,
-      department: "Administration",
-      phone: "9876543211",
-      ward: "Ward 14",
-      zone: "Zone B - Central",
-      area: "Ranchi Municipal HQ",
-    },
-    {
-      name: "Suresh Kumar",
-      email: "electrician@civiccare.com",
-      role: ROLES.ELECTRICIAN,
-      department: "Electrical",
-      phone: "9876543212",
-      ward: "Ward 6",
-      zone: "Zone A - North",
-      area: "Morabadi / Central Ranchi",
-    },
-    {
-      name: "Manoj Yadav",
-      email: "fieldworker@civiccare.com",
-      role: ROLES.FIELD_WORKER,
-      department: "Sanitation",
-      phone: "9876543213",
-      ward: "Ward 12",
-      zone: "Zone B - Central",
-      area: "Lalpur & Harmu, Ranchi",
-    },
-    {
-      name: "Amit Singh",
-      email: "amit@civiccare.com",
-      role: ROLES.CITIZEN,
-      department: null,
-      phone: "9876543214",
-      ward: "Ward 14",
-      zone: "Zone B - Central",
-      area: "Main Road, Ranchi",
-    },
-    {
-      name: "Priya Mehta",
-      email: "priya@civiccare.com",
-      role: ROLES.CITIZEN,
-      department: null,
-      phone: "9876543215",
-      ward: "Ward 8",
-      zone: "Zone B - Central",
-      area: "Harmu Colony, Ranchi",
-    },
-  ];
-
-  const userMap = {};
-  for (const data of userSeeds) {
-    const user = await User.findOneAndUpdate(
-      { email: data.email },
-      { $set: { ...data, passwordHash } },
-      { upsert: true, new: true }
-    );
-    userMap[data.email] = user;
-  }
+  const userMap = await upsertDemoUsers(demoPassword);
 
   // Clear and re-seed issues and notifications idempotently
   await Issue.deleteMany({});
@@ -322,8 +246,8 @@ async function seed() {
     },
   ]);
 
-  console.log(`[seed] Seeded ${userSeeds.length} users and ${createdIssues.length} Ranchi issues.`);
-  console.log(`[seed] Demo accounts password set via SEED_DEMO_PASSWORD (default local value applied).`);
+  console.log(`[seed] Seeded ${DEMO_USERS.length} users and ${createdIssues.length} Ranchi issues.`);
+  console.log(`[seed] Demo accounts password set via SEED_DEMO_PASSWORD.`);
   await mongoose.disconnect();
 }
 
