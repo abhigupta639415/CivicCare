@@ -100,7 +100,8 @@ npm run dev                # Starts Vite on http://localhost:5173
 |---|---|
 | `VITE_API_URL` | Backend API base URL (e.g. `http://localhost:5000/api` or `https://civiccare-api.onrender.com/api`) |
 | `VITE_USE_MOCK` | `true` to use in-memory mock API instead of backend |
-| `VITE_SHOW_DEMO` | `true` to show demo email hints on the login screen (no passwords shown) |
+| `VITE_SHOW_DEMO` | `true` to show the demo accounts on the login screen |
+| `VITE_DEMO_PASSWORD` | Optional. Shown publicly in the demo box; must equal `SEED_DEMO_PASSWORD`. Leave empty to show emails only |
 
 ### Backend (`server/.env.example`)
 | Variable | Purpose |
@@ -114,7 +115,7 @@ npm run dev                # Starts Vite on http://localhost:5173
 | `CLASSIFIER_PROVIDER` | `rules` (default EN+HI keyword classifier) or `gemini` |
 | `AI_API_KEY` | Optional API key when using `CLASSIFIER_PROVIDER=gemini` |
 | `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` / `FROM` | Optional Nodemailer email notifications |
-| `SEED_DEMO_PASSWORD` | Password used **only** by `npm run seed` for demo accounts |
+| `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed` and `npm run reset-demo` (required, 8+ characters) |
 
 ---
 
@@ -150,7 +151,8 @@ npm run dev                # Starts Vite on http://localhost:5173
 
 ## Seeded Demo Accounts (Local / Staging Only)
 
-Run `npm run seed` inside `/server`. All demo accounts receive the password from `SEED_DEMO_PASSWORD` in `server/.env` (never hardcoded in the frontend UI):
+Run `npm run seed` inside `/server`. All demo accounts receive the password from `SEED_DEMO_PASSWORD` in `server/.env` (there is no default). `npm run seed` also **deletes all existing issues and notifications**. If demo login says "Invalid email or password", run `npm run reset-demo` instead: it sets the demo passwords and leaves reports untouched.
+
 
 | Role | Email | Ward / Area |
 |---|---|---|

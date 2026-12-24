@@ -18,10 +18,10 @@ import BrandMark from "../components/BrandMark";
 import FormField from "../components/FormField";
 
 const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === "true";
-const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || "civiccare-demo-2025";
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || "";
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 
-// Emails + single common password (set via VITE_DEMO_PASSWORD to match SEED_DEMO_PASSWORD).
+// The common password is shown and filled in only when VITE_DEMO_PASSWORD is set.
 const DEMO_ACCOUNTS = [
   { roleKey: "roles.citizen", email: "citizen@civiccare.com" },
   { roleKey: "roles.municipal", email: "municipal@civiccare.com" },
@@ -276,10 +276,12 @@ export default function Login() {
                 <strong style={{ display: "block", marginBottom: 4, color: "var(--text)" }}>
                   {t("demoAccessTitle")}
                 </strong>
-                <div className="row" style={{ marginBottom: 6, paddingBottom: 6, borderBottom: "1px solid var(--border)" }}>
-                  <span>{t("demoCommonPassword")}</span>
-                  <code>{DEMO_PASSWORD}</code>
-                </div>
+                {DEMO_PASSWORD && (
+                  <div className="row" style={{ marginBottom: 6, paddingBottom: 6, borderBottom: "1px solid var(--border)" }}>
+                    <span>{t("demoCommonPassword")}</span>
+                    <code>{DEMO_PASSWORD}</code>
+                  </div>
+                )}
                 {DEMO_ACCOUNTS.map((d) => (
                   <div className="row" key={d.email}>
                     <span>{t(d.roleKey)}</span>
