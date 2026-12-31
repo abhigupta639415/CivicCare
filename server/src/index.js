@@ -8,7 +8,7 @@ async function start() {
     process.exit(1);
   }
   if (process.env.STAFF_SIGNUP_CODE && !env.staffSignupCode) {
-    console.warn("[startup] STAFF_SIGNUP_CODE is shorter than 8 characters, so staff cannot register.");
+    console.warn("[startup] STAFF_SIGNUP_CODE is shorter than 8 characters, so municipal officers cannot register.");
   }
   await connectDB();
   app.listen(env.port, () => {

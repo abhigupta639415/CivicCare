@@ -46,6 +46,14 @@ const en = {
         ],
       },
       {
+        heading: "Accounts for municipal staff",
+        list: [
+          "A municipal officer opens “Staff codes” and creates a code for the electrician or field worker.",
+          "The electrician or field worker opens Organisation login, chooses the role, presses Register and types in the code.",
+          "Each code works for one person, within 7 days.",
+        ],
+      },
+      {
         heading: "Making it easier to read",
         body: [
           "The bar at the top has text size (A-, A, A+), high contrast, light and dark colours, and English or Hindi. On a phone, these are in the menu.",
@@ -156,6 +164,14 @@ const hi = {
         heading: "कार्य की पुष्टि",
         body: [
           "कर्मचारी पूरे हुए कार्य की फ़ोटो के बिना शिकायत निस्तारित नहीं कर सकता। शिकायत खोलकर पहले और बाद की फ़ोटो देखें। फिर पुष्टि और रेटिंग करें, या शिकायत दोबारा खोलकर बताएँ कि अब भी क्या समस्या है।",
+        ],
+      },
+      {
+        heading: "नगर निगम कर्मचारियों के खाते",
+        list: [
+          "नगर निगम अधिकारी “कर्मचारी कोड” खोलकर इलेक्ट्रीशियन या क्षेत्र कर्मचारी के लिए कोड बनाते हैं।",
+          "इलेक्ट्रीशियन या क्षेत्र कर्मचारी विभागीय लॉगिन खोलें, अपनी भूमिका चुनें, पंजीकरण दबाएँ और वह कोड लिखें।",
+          "हर कोड 7 दिन के भीतर, एक ही व्यक्ति के लिए काम करता है।",
         ],
       },
       {

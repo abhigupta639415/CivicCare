@@ -6,7 +6,6 @@ import { createIssue, isDemo } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { getPortal } from "../utils/roles";
 import { flushOfflineQueue, getOfflineQueue } from "../utils/offlineQueue";
-import DemoBar from "./DemoBar";
 import DisplayControls from "./DisplayControls";
 import Footer from "./Footer";
 import Header, { TabBar } from "./Header";
@@ -89,7 +88,6 @@ export default function AppShell() {
         </div>
       </div>
       <Header />
-      <DemoBar />
       <OfflineQueue />
       <main id="main-content" className={`main ${isFlush ? "main--flush" : ""}`} tabIndex={-1}>
         <Suspense

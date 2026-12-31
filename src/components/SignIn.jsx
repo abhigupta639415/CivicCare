@@ -22,6 +22,8 @@ export default function SignIn({ role }) {
   const { state, key } = useLocation();
   const { next, email: knownEmail = "", isNew: startsNew = false, isReset = false } = state || {};
   const isStaff = role !== "citizen";
+  // Officers get their code from whoever runs the site, all other staff from an officer
+  const giver = role === "municipal" ? "officer" : "worker";
   const roleName = t(`roles.${role}`);
   const [isNew, setIsNew] = useState(startsNew);
   const [form, setForm] = useState({ name: "", email: knownEmail, password: "", code: "" });
@@ -82,7 +84,7 @@ export default function SignIn({ role }) {
       );
     }
     if (err.code === "STAFF_CLOSED") return t("auth.staffClosed");
-    if (err.code === "STAFF_CODE") return t("auth.codeWrong");
+    if (err.code === "STAFF_CODE") return t(`auth.${giver}.codeWrong`);
     if (err.status === 401) return t("auth.failed");
     if (err.status === 409) return t("auth.exists");
     return err.message || t("auth.failed");
@@ -181,7 +183,7 @@ export default function SignIn({ role }) {
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
               >
-                <Field type="text" label={t("auth.code")} hint={t("auth.codeHint")} autoComplete="off" {...field("code")} />
+                <Field type="text" label={t("auth.code")} hint={t(`auth.${giver}.codeHint`)} autoComplete="off" {...field("code")} />
               </m.div>
             )}
           </AnimatePresence>

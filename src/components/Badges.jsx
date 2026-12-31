@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronsUp, Clock, Equal, Hourglass, TimerOff, Wrench, XCircle } from "lucide-react";
 import { getDeadline } from "../utils/journey";
-import { formatDateTime } from "../utils/format";
+import { formatDate, formatDateTime } from "../utils/format";
 
 const STATUS_META = {
   Pending: { cls: "pill-warning", Icon: Hourglass },
@@ -50,4 +50,22 @@ export function SlaBadge({ issue }) {
       {t(`sla.${deadline.isLate ? "late" : "left"}.${deadline.unit}`, { count: deadline.value })}
     </Badge>
   );
+}
+
+const CODE_META = {
+  open: { cls: "pill-info", Icon: Hourglass },
+  used: { cls: "pill-success", Icon: CheckCircle2 },
+  expired: { cls: "pill-neutral", Icon: TimerOff },
+};
+
+export function getCodeState({ usedAt, expiresAt }) {
+  if (usedAt) return "used";
+  return new Date(expiresAt) > new Date() ? "open" : "expired";
+}
+
+export function StaffCodeBadge({ item }) {
+  const { t, i18n } = useTranslation();
+  const state = getCodeState(item);
+  const date = formatDate(state === "used" ? item.usedAt : item.expiresAt, i18n.language);
+  return <Badge meta={CODE_META[state]}>{t(state === "used" && item.usedBy ? "staff.usedBy" : `staff.${state}`, { name: item.usedBy, date })}</Badge>;
 }

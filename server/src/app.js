@@ -12,6 +12,7 @@ import statsRoutes from "./routes/stats.js";
 import notificationRoutes from "./routes/notifications.js";
 import uploadRoutes from "./routes/uploads.js";
 import geocodeRoutes from "./routes/geocode.js";
+import staffCodeRoutes from "./routes/staffCodes.js";
 import { isCloudinaryConfigured } from "./services/storage.js";
 
 const app = express();
@@ -65,6 +66,7 @@ app.use("/api/stats", statsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/geocode", geocodeRoutes);
+app.use("/api/staff-codes", staffCodeRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

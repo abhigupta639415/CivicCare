@@ -9,7 +9,7 @@ import { IssuePhotos } from "./IssuePhoto";
 import PhotoPicker from "./PhotoPicker";
 import UpvoteButton from "./UpvoteButton";
 import { PriorityBadge, SlaBadge, StatusBadge } from "./Badges";
-import { useToast } from "./Toast";
+import useAction from "../hooks/useAction";
 import usePhotos from "../hooks/usePhotos";
 import { getAddress, needsConfirmation } from "../utils/journey";
 import { getCategory } from "../utils/categories";
@@ -21,26 +21,6 @@ const STATUS_CHOICES = [
   { value: "Resolved", icon: CheckCircle2 },
 ];
 const LOG_COLOR = { Pending: "var(--warning)", "In Progress": "var(--info)", Resolved: "var(--success)" };
-
-/** Runs an action, holds the buttons while it does, and says so if it fails. */
-function useAction() {
-  const toast = useToast();
-  const [isBusy, setIsBusy] = useState(false);
-  async function run(action, done) {
-    setIsBusy(true);
-    try {
-      await action();
-      if (done) toast(done);
-      return true;
-    } catch (err) {
-      toast(err.message, "error");
-      return false;
-    } finally {
-      setIsBusy(false);
-    }
-  }
-  return [isBusy, run];
-}
 
 function Reveal({ children }) {
   return (

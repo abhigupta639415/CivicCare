@@ -4,6 +4,7 @@ import {
   FilePlus2,
   HardHat,
   House,
+  KeyRound,
   Landmark,
   LayoutDashboard,
   ListChecks,
@@ -30,6 +31,7 @@ export const NAV = {
     { to: "/municipal/issues", key: "nav.allComplaints", icon: ClipboardList },
     { to: "/municipal/assign", key: "nav.assignDepartments", short: "nav.assignShort", icon: UserPlus },
     { to: "/municipal/map", key: "nav.heatmap", short: "nav.heatmapShort", icon: Map },
+    { to: "/municipal/staff", key: "nav.staffCodes", short: "nav.staffShort", icon: KeyRound },
   ],
   electrician: [
     { to: "/electrician", key: "nav.myTasks", icon: ListChecks, end: true },
