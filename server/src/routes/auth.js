@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { body, validationResult } from "express-validator";
@@ -12,9 +13,14 @@ import { finishPasswordReset, startPasswordReset } from "../services/passwordRes
 
 const router = Router();
 
-// Citizens and the municipal organisation sign in at separate pages
-const PORTALS = ["citizen", "organisation"];
-const getPortal = (role) => (role === ROLES.CITIZEN ? "citizen" : "organisation");
+const isRole = (value) => Object.values(ROLES).includes(value);
+const DEPARTMENT_OF = { [ROLES.ADMIN]: "Administration", [ROLES.ELECTRICIAN]: "Electrical" };
+
+/** Compares in the same time whatever was typed in, so that the code cannot be worked out letter by letter. */
+function isStaffCode(typed) {
+  const digest = (text) => crypto.createHash("sha256").update(String(text).trim()).digest();
+  return crypto.timingSafeEqual(digest(typed), digest(env.staffSignupCode));
+}
 
 function checkValidation(req, res) {
   const errors = validationResult(req);
@@ -34,11 +40,22 @@ router.post(
     body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
     body("phone").optional().trim().isLength({ max: 20 }),
     body("area").optional().trim().isLength({ max: 100 }),
+    body("role").optional().custom(isRole).withMessage("Unknown role"),
+    body("staffCode").optional().isString().isLength({ max: 200 }),
   ],
   async (req, res, next) => {
     try {
       if (!checkValidation(req, res)) return;
-      const { name, email, password, phone = "", area = "Ranchi" } = req.body;
+      const { name, email, password, phone = "", area = "Ranchi", role = ROLES.CITIZEN, staffCode = "" } = req.body;
+      // Staff see the complaints of other people, so only someone who was given the code can become one
+      if (role !== ROLES.CITIZEN) {
+        if (!env.staffSignupCode) {
+          return res.status(403).json({ error: "Staff cannot register on this site yet", code: "STAFF_CLOSED" });
+        }
+        if (!isStaffCode(staffCode)) {
+          return res.status(403).json({ error: "The office code is not correct", code: "STAFF_CODE" });
+        }
+      }
       const existing = await User.findOne({ email: email.toLowerCase() });
       if (existing) {
         return res.status(409).json({ error: "An account with this email already exists" });
@@ -48,7 +65,8 @@ router.post(
         name,
         email: email.toLowerCase(),
         passwordHash,
-        role: ROLES.CITIZEN, // Public registration is always citizen
+        role,
+        department: DEPARTMENT_OF[role] || null,
         phone,
         area,
       });
@@ -66,12 +84,12 @@ router.post(
   [
     body("email").isEmail().normalizeEmail().withMessage("Valid email is required"),
     body("password").notEmpty().withMessage("Password is required"),
-    body("portal").optional().isIn(PORTALS).withMessage("Unknown sign-in page"),
+    body("role").optional().custom(isRole).withMessage("Unknown role"),
   ],
   async (req, res, next) => {
     try {
       if (!checkValidation(req, res)) return;
-      const { email, password, portal } = req.body;
+      const { email, password, role } = req.body;
       const user = await User.findOne({ email: email.toLowerCase() }).select("+passwordHash");
       if (!user) {
         return res.status(401).json({ error: "Invalid email or password" });
@@ -81,8 +99,8 @@ router.post(
         return res.status(401).json({ error: "Invalid email or password" });
       }
       // Said only to someone who knows the password, so that it gives nothing away about an account
-      if (portal && portal !== getPortal(user.role)) {
-        return res.status(403).json({ error: "This account signs in at the other page", code: "WRONG_PORTAL" });
+      if (role && role !== user.role) {
+        return res.status(403).json({ error: "This account has another role", code: "WRONG_ROLE", role: user.role });
       }
       const token = signToken(user);
       res.json({ token, user: user.toSafeJSON() });
@@ -125,7 +143,7 @@ router.post(
       if (!user) {
         return res.status(400).json({ error: "This link has expired or was used before", code: "BAD_LINK" });
       }
-      res.json({ email: user.email, portal: getPortal(user.role) });
+      res.json({ email: user.email, role: user.role });
     } catch (err) {
       next(err);
     }

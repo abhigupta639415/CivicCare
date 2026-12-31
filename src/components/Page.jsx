@@ -13,7 +13,8 @@ export function useDocumentTitle(title) {
   }, [title, appName]);
 }
 
-export function Breadcrumb({ title }) {
+/** `parent` is the page between the home page and this one, as { to, title }. */
+export function Breadcrumb({ title, parent }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   return (
@@ -23,6 +24,12 @@ export function Breadcrumb({ title }) {
           <Link to={user ? getRoleHome(user.role) : "/"}>{t("nav.home")}</Link>
           <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         </li>
+        {parent && (
+          <li>
+            <Link to={parent.to}>{parent.title}</Link>
+            <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+          </li>
+        )}
         <li aria-current="page">{title}</li>
       </ol>
     </nav>

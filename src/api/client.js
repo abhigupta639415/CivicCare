@@ -38,7 +38,8 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    if (res.status === 401) {
+    // Not when someone has logged in or opened the demo since: the answer is then about an older session
+    if (res.status === 401 && token === getToken()) {
       localStorage.removeItem("civiccare_token");
       localStorage.removeItem("civiccare_user");
       window.dispatchEvent(new CustomEvent("civiccare:unauthorized"));
@@ -46,6 +47,7 @@ async function request(path, options = {}) {
     const err = new Error(data?.error || data?.message || `Request failed (${res.status})`);
     err.status = res.status;
     err.code = data?.code;
+    err.role = data?.role;
     err.details = data?.details;
     throw err;
   }
@@ -72,19 +74,20 @@ export const CATEGORIES = [
 ];
 
 // ---------------- AUTH ----------------
-/** `portal` is the page someone signs in at: "citizen" or "organisation". */
-export async function loginApi({ email, password, portal }) {
+/** `role` is the one that was chosen, by its name on the server. An account with another role is refused. */
+export async function loginApi({ email, password, role }) {
   const data = await request("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password, portal }),
+    body: JSON.stringify({ email, password, role }),
   });
   return { token: data.token, user: normalizeUser(data.user) };
 }
 
-export async function signupApi({ name, email, password, phone = "", area = "Ranchi" }) {
+/** Any role but "citizen" needs the code of the municipal office. */
+export async function signupApi({ name, email, password, phone = "", area = "Ranchi", role, staffCode }) {
   const data = await request("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ name, email, password, phone, area }),
+    body: JSON.stringify({ name, email, password, phone, area, role, staffCode }),
   });
   return { token: data.token, user: normalizeUser(data.user) };
 }
@@ -93,7 +96,7 @@ export function forgotPasswordApi(email) {
   return request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
 }
 
-/** Resolves to the email address and the portal of the account. */
+/** Resolves to the email address and the role of the account. */
 export function resetPasswordApi(token, password) {
   return request("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
 }

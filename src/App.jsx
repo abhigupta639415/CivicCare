@@ -2,10 +2,11 @@ import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import { useAuth } from "./context/AuthContext";
-import { SIGN_IN_PATH, getPortal, getRoleHome } from "./utils/roles";
+import { ORGANISATION_PATH, SIGN_IN_PATH, getRoleHome } from "./utils/roles";
 import Landing from "./pages/Landing";
 import InfoPage from "./pages/InfoPage";
 import NotFound from "./pages/NotFound";
+import RoleChoice from "./pages/account/RoleChoice";
 import SignInPage from "./pages/account/SignInPage";
 
 // Everything behind the first page loads when it is opened. The map library alone is larger than
@@ -24,7 +25,7 @@ const CompletedJobs = lazy(() => import("./pages/worker/CompletedJobs"));
 
 function Only({ role, children }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to={SIGN_IN_PATH[getPortal(role)]} replace />;
+  if (!user) return <Navigate to={SIGN_IN_PATH[role]} replace />;
   if (user.role !== role) return <Navigate to={getRoleHome(user.role)} replace />;
   return children;
 }
@@ -46,9 +47,10 @@ export default function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/" element={goHome || <Landing />} />
-        {Object.entries(SIGN_IN_PATH).map(([portal, path]) => (
-          <Route key={portal} path={path} element={goHome || <SignInPage portal={portal} />} />
+        {Object.entries(SIGN_IN_PATH).map(([role, path]) => (
+          <Route key={role} path={path} element={goHome || <SignInPage role={role} />} />
         ))}
+        <Route path={ORGANISATION_PATH} element={goHome || <RoleChoice />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/map" element={<PublicMap />} />

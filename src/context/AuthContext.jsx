@@ -42,9 +42,11 @@ export function AuthProvider({ children }) {
     window.addEventListener("civiccare:unauthorized", handleUnauthorized);
 
     if (!USE_MOCK) {
-      if (localStorage.getItem(TOKEN_KEY)) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
         getMeApi()
-          .then((fresh) => active && remember(normalizeUser(fresh)))
+          // By now the person may have logged out or opened the demo
+          .then((fresh) => active && localStorage.getItem(TOKEN_KEY) === token && remember(normalizeUser(fresh)))
           .catch(() => {});
       } else {
         forget();

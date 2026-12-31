@@ -18,6 +18,7 @@ import { reportLimiter } from "../middleware/rateLimiters.js";
 import { classifyIssue } from "../services/classifier.js";
 import { findCandidateDuplicates } from "../services/duplicates.js";
 import { notifyUser } from "../services/notifications.js";
+import { pickWorker } from "../services/routing.js";
 
 const router = Router();
 
@@ -221,15 +222,7 @@ router.post(
       const department = CATEGORY_TO_DEPARTMENT[finalCategory] || classification.department || "General";
       const targetRole = CATEGORY_TO_ROLE[finalCategory] || ROLES.FIELD_WORKER;
 
-      // Auto-route to least-loaded worker matching department/role & zone
-      const workerQuery = { role: targetRole };
-      const candidates = await User.find(workerQuery);
-      let assignedWorker = null;
-      if (candidates.length > 0) {
-        const zoneMatches = candidates.filter((w) => w.zone && w.zone === zone);
-        const pool = zoneMatches.length ? zoneMatches : candidates;
-        assignedWorker = pool[0];
-      }
+      const assignedWorker = await pickWorker({ role: targetRole, zone });
 
       const now = new Date();
       const slaDueAt = computeSlaDueDate(classification.priority, now);

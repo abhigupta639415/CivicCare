@@ -47,7 +47,7 @@ export function changeScreen(update, from) {
 }
 
 const PRESSABLE =
-  ".btn, .icon-btn, .account, .upvote, .tabs__item, .sign-in__modes button, .demo__roles button, .kinds button, .choice__box, .service, .nav a, .tabbar a, .display button, .add-photo";
+  ".btn, .icon-btn, .account, .upvote, .tabs__item, .sign-in__modes button, .demo-roles button, .kinds button, .choice__box, .service, .nav a, .tabbar a, .display button, .add-photo";
 
 /** A soft ripple from the point that was pressed, on everything that looks like a button. */
 export function startRipples() {

@@ -1,10 +1,13 @@
 // ---------------------------------------------------------------
-// CivicCare Mock API (used ONLY when VITE_USE_MOCK=true)
-// Simulates the real backend with in-memory Ranchi sample data.
+// CivicCare sample data, for the demo and for builds with VITE_USE_MOCK=true.
+// Answers like the real backend, but keeps everything in this browser tab.
 // No plaintext passwords are stored or returned by this module.
 // ---------------------------------------------------------------
 
-import { getPortal, normalizeUser } from "../utils/roles";
+import { normalizeUser } from "../utils/roles";
+
+/** Tokens made here start like this, which is how the app knows that someone is in the demo. */
+export const TOKEN_PREFIX = "mock-jwt-";
 
 const DELAY = 300;
 const delay = (ms = DELAY) => new Promise((res) => setTimeout(res, ms));
@@ -251,10 +254,41 @@ function formatIssue(issue) {
 
 let notifications = [];
 
+// What was changed is kept until the tab is closed, so that a complaint lodged as a citizen is still
+// there for the officer after a reload.
+const STORE_KEY = "civiccare_sample_data";
+try {
+  const kept = JSON.parse(sessionStorage.getItem(STORE_KEY));
+  if (kept) ({ issues, notifications } = kept);
+} catch {
+  // Start from the samples again
+}
+
+function keep() {
+  try {
+    sessionStorage.setItem(STORE_KEY, JSON.stringify({ issues, notifications }));
+  } catch {
+    // Too many photographs for the browser to keep: they last until the next reload
+  }
+}
+
+function getSignedInId() {
+  try {
+    return JSON.parse(localStorage.getItem("civiccare_user"))?.id;
+  } catch {
+    return undefined;
+  }
+}
+
+function notify(userId, issue, title, message) {
+  if (!userId) return;
+  notifications.unshift({ id: uid("NTF"), userId, issueId: issue.id, title, message, read: false, createdAt: new Date().toISOString() });
+}
+
 // ---------------- AUTH ----------------
 const fail = (message, details) => Object.assign(new Error(message), details);
 
-export async function loginApi({ email, password, portal }) {
+export async function loginApi({ email, password, role }) {
   await delay();
   if (!email || !password) throw new Error("Email and password are required");
   const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
@@ -263,10 +297,8 @@ export async function loginApi({ email, password, portal }) {
     const hash = await sha256Hex(password);
     if (hash !== user.passwordHash) throw fail("Invalid email or password", { status: 401 });
   }
-  if (portal && portal !== getPortal(user.role)) {
-    throw fail("This account signs in at the other page", { status: 403, code: "WRONG_PORTAL" });
-  }
-  return { token: `mock-jwt-${user.id}`, user: sanitizeUser(user) };
+  if (role && role !== user.role) throw fail("This account has another role", { status: 403, code: "WRONG_ROLE", role: user.role });
+  return { token: `${TOKEN_PREFIX}${user.id}`, user: sanitizeUser(user) };
 }
 
 let reset = null; // The one link that works, as { token, user }
@@ -291,12 +323,14 @@ export async function resetPasswordApi(token, password) {
   const { user } = reset;
   user.passwordHash = await sha256Hex(password);
   reset = null;
-  return { email: user.email, portal: getPortal(user.role) };
+  return { email: user.email, role: user.role };
 }
 
-export async function signupApi({ name, email, password, phone = "" }) {
+export async function signupApi({ name, email, password, phone = "", role = "citizen", staffCode = "" }) {
   await delay();
   if (!name || !email || !password) throw new Error("All fields are required");
+  // There is no office here to hand out a code, so any code will do
+  if (role !== "citizen" && !staffCode.trim()) throw fail("The office code is not correct", { status: 403, code: "STAFF_CODE" });
   if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
     throw fail("An account with this email already exists", { status: 409 });
   }
@@ -306,13 +340,13 @@ export async function signupApi({ name, email, password, phone = "" }) {
     name: name.trim(),
     email: email.trim().toLowerCase(),
     passwordHash,
-    role: "citizen",
-    department: null,
+    role,
+    department: role === "electrician" ? "Electrical" : null,
     area: "Ranchi",
     phone,
   };
   users.push(newUser);
-  return { token: `mock-jwt-${newUser.id}`, user: sanitizeUser(newUser) };
+  return { token: `${TOKEN_PREFIX}${newUser.id}`, user: sanitizeUser(newUser) };
 }
 
 export async function getMeApi() {
@@ -390,6 +424,7 @@ export async function createIssue(payload) {
           ward: payload.ward || "",
         };
 
+  const worker = users.find((u) => u.role === (department === "Electrical" ? "electrician" : "field_worker"));
   const newIssue = {
     id: uid(),
     title: payload.title,
@@ -405,17 +440,22 @@ export async function createIssue(payload) {
     voiceNoteText: payload.voiceNoteText || "",
     reporterId: payload.reporterId || "u1",
     reportedBy: payload.reportedBy || "Citizen",
-    assignedTo: null,
-    assignedToId: null,
+    assignedTo: worker.name,
+    assignedToId: worker.id,
     upvotes: [],
     createdAt: now,
     updatedAt: now,
     slaDueAt: addHours(now, SLA_HOURS[priority] || 96),
-    timeline: [{ status: "Pending", by: payload.reportedBy || "Citizen", note: "Issue reported by citizen", at: now }],
+    timeline: [
+      { status: "Pending", by: payload.reportedBy || "Citizen", note: "Issue reported by citizen", at: now },
+      { status: "Pending", by: "Auto-Router", note: `Auto-routed to ${department} department (${worker.name})`, at: now },
+    ],
     resolutionProof: { images: [], note: "", resolvedAt: null },
     citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
   };
   issues.unshift(newIssue);
+  notify(worker.id, newIssue, `New ${priority} task: ${newIssue.title}`, `It is in the ${department} department.`);
+  keep();
   return formatIssue(newIssue);
 }
 
@@ -434,15 +474,8 @@ export async function updateIssueStatus(id, status, note = "", extras = {}) {
     };
   }
   issue.timeline.push({ status, by: extras.actorName || "Staff", note: note || `Status updated to ${status}`, at: now });
-  notifications.unshift({
-    id: uid("NTF"),
-    userId: issue.reporterId,
-    issueId: issue.id,
-    title: `Status updated: ${issue.title}`,
-    message: `Your issue is now ${status}.`,
-    read: false,
-    createdAt: now,
-  });
+  notify(issue.reporterId, issue, `Status updated: ${issue.title}`, `Your issue is now ${status}.`);
+  keep();
   return formatIssue(issue);
 }
 
@@ -457,6 +490,9 @@ export async function assignIssue(id, workerIdOrName) {
   issue.status = "In Progress";
   issue.updatedAt = now;
   issue.timeline.push({ status: "In Progress", by: "Municipal Admin", note: `Assigned to ${issue.assignedTo}`, at: now });
+  notify(issue.assignedToId, issue, `Assigned: ${issue.id}`, `You have been assigned "${issue.title}".`);
+  notify(issue.reporterId, issue, `Staff assigned to ${issue.id}`, `${issue.assignedTo} has been assigned to resolve "${issue.title}".`);
+  keep();
   return formatIssue(issue);
 }
 
@@ -468,6 +504,7 @@ export async function toggleUpvote(id, userId = "u1") {
   if (idx >= 0) issue.upvotes.splice(idx, 1);
   else issue.upvotes.push(userId);
   issue.priorityScore = (issue.priorityScore || 20) + (idx >= 0 ? -5 : 5);
+  keep();
   return formatIssue(issue);
 }
 
@@ -480,11 +517,15 @@ export async function confirmResolution(id, payload = {}) {
     issue.status = "Pending";
     issue.citizenConfirmation = { confirmed: false, reopened: true, feedback: payload.reason || payload.feedback || "", rating: null };
     issue.timeline.push({ status: "Pending", by: "Citizen", note: `Reopened: ${payload.reason || "Issue persists"}`, at: now });
+    issue.slaDueAt = addHours(now, SLA_HOURS[issue.priority] || 96);
+    notify(issue.assignedToId, issue, `Issue reopened: ${issue.id}`, `"${issue.title}": ${payload.reason || payload.feedback || "Issue persists"}`);
   } else {
     issue.citizenConfirmation = { confirmed: true, reopened: false, feedback: payload.feedback || "", rating: payload.rating || null };
     issue.timeline.push({ status: "Resolved", by: "Citizen", note: `Confirmed resolution (${payload.rating || "-"}/5)`, at: now });
+    notify(issue.assignedToId, issue, `Resolution confirmed: ${issue.id}`, `The citizen confirmed "${issue.title}".`);
   }
   issue.updatedAt = now;
+  keep();
   return formatIssue(issue);
 }
 
@@ -497,19 +538,23 @@ export async function getWorkers() {
 
 export async function getNotifications() {
   await delay(100);
-  return notifications;
+  const me = getSignedInId();
+  return notifications.filter((n) => n.userId === me);
 }
 
 export async function markNotificationRead(id) {
   const n = notifications.find((x) => x.id === id);
   if (n) n.read = true;
+  keep();
   return n;
 }
 
 export async function markAllNotificationsRead() {
+  const me = getSignedInId();
   notifications.forEach((n) => {
-    n.read = true;
+    if (n.userId === me) n.read = true;
   });
+  keep();
   return { ok: true };
 }
 
@@ -597,12 +642,25 @@ export async function reverseGeocode(lat, lng) {
   return { address: `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}, Ranchi`, ward: "" };
 }
 
-export async function mergeIssues() {
-  return { ok: true };
+export async function mergeIssues(primaryId, duplicateId) {
+  await delay(200);
+  const primary = issues.find((i) => i.id === primaryId);
+  const duplicate = issues.find((i) => i.id === duplicateId);
+  if (!primary || !duplicate) throw fail("Primary or duplicate issue not found", { status: 404 });
+  if (primary === duplicate) throw fail("Cannot merge an issue into itself", { status: 400 });
+  primary.upvotes = [...new Set([...primary.upvotes, ...duplicate.upvotes, duplicate.reporterId])];
+  duplicate.isHidden = true;
+  keep();
+  return formatIssue(primary);
 }
 
-export async function flagIssue() {
-  return { ok: true };
+export async function flagIssue(id, { hide } = {}) {
+  await delay(200);
+  const issue = issues.find((i) => i.id === id);
+  if (!issue) throw fail("Issue not found", { status: 404 });
+  if (typeof hide === "boolean") issue.isHidden = hide;
+  keep();
+  return formatIssue(issue);
 }
 
 export async function uploadImages() {

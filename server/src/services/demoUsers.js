@@ -3,7 +3,7 @@ import { User } from "../models/User.js";
 import { ROLES } from "../config/constants.js";
 
 // Values that have appeared in this public repository, so they must never protect an account.
-const PUBLIC_PASSWORDS = new Set(["civiccare-demo-2025", "change_me_for_demo_seed"]);
+const PUBLIC_PASSWORDS = new Set(["civiccare-demo-2025", "change_me_for_demo_seed", "Demo@1234"]);
 
 export const DEMO_USERS = [
   {

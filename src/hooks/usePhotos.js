@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { USE_MOCK, uploadImages } from "../api";
+import { USE_MOCK, isDemo, uploadImages } from "../api";
 import { compressImage, fileToDataUrl } from "../utils/imageCompress";
 
 export const MAX_PHOTOS = 3;
@@ -24,7 +24,7 @@ export default function usePhotos() {
 
   const upload = useCallback(async () => {
     if (!photos.length) return [];
-    if (USE_MOCK || !navigator.onLine) return photos.map((photo) => photo.preview);
+    if (USE_MOCK || isDemo() || !navigator.onLine) return photos.map((photo) => photo.preview);
     return uploadImages(photos.map((photo) => photo.file));
   }, [photos]);
 
