@@ -27,7 +27,7 @@ The look takes its cues from Indian government portals and the Digital Brand Ide
 - **Layout:** a top strip with display controls, a white masthead and menu bar, breadcrumbs, and a footer with policies and the date of the last update. Complaints are listed in tables, on phones as short entries.
 - **Colours** (`src/styles/tokens.css`): white and light, with the teal of the CivicCare logo. Its orange marks the one main action, lodging a complaint. Only the top strip and the footer are dark. Green, amber, red and blue only ever mean status, always with an icon and a word.
 - **Type:** Noto Sans, one family for English and Hindi.
-- **Transitions:** 180 ms changes of shade on buttons, links and tabs, and short fades when a page, menu or panel opens. Nothing moves by itself, and people who ask their device for reduced motion get even less.
+- **Transitions** (`src/utils/transitions.js`, `src/hooks/useMarker.js`, `useReveal.js`): a soft ripple and a small press on buttons, one marker that slides along the menu and the tabs, a tick on the button after signing in, and dark colours that spread from the button that was pressed. Pages, panels and lists rise in briefly. Everything answers something the reader did, takes about half a second at most, and is left out for people who ask their device for reduced motion.
 - **Not an official site:** the strip, the notice on the home page and the footer say that this is a prototype. It does not use the State Emblem or the logo of any government body.
 
 ---

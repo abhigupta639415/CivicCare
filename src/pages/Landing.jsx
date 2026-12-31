@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronRight, Info } from "lucide-react";
 import { CATEGORIES, getPublicIssues } from "../api";
 import useIssues from "../hooks/useIssues";
+import useReveal from "../hooks/useReveal";
 import { SLA_HOURS, countByStatus } from "../utils/journey";
 import { getCategory } from "../utils/categories";
 import { REPORT_PATH } from "../components/navigation";
@@ -59,7 +60,7 @@ function Services() {
       {CATEGORIES.map((name) => {
         const { slug } = getCategory(name);
         return (
-          <li key={name}>
+          <li key={name} data-reveal="">
             <Link to="/login" state={{ next: `${REPORT_PATH}?kind=${slug}` }} className="service">
               <span className="service__icon">
                 <CategoryIcon category={name} size={24} />
@@ -106,9 +107,10 @@ export default function Landing() {
   useDocumentTitle(t("nav.home"));
   // Also wakes the free server, so that it is ready by the time someone signs in
   const { issues, error, refresh } = useIssues(fetchPublic);
+  const page = useReveal();
 
   return (
-    <>
+    <div ref={page}>
       <Banner />
       <div className="notice">
         <div className="wrap">
@@ -120,7 +122,7 @@ export default function Landing() {
       </div>
 
       <section className="wrap section" aria-labelledby="glance">
-        <div className="panel">
+        <div className="panel" data-reveal="">
           <div className="panel__head">
             <h2 id="glance">{t("glance.title")}</h2>
             <Link to="/map">{t("glance.link")}</Link>
@@ -143,12 +145,14 @@ export default function Landing() {
         <div className="section__head">
           <h2 id="way">{t("way.title")}</h2>
         </div>
-        <Progress />
+        <div data-reveal="">
+          <Progress />
+        </div>
       </section>
 
       <section className="section section--tint">
         <div className="wrap two">
-          <section className="panel" aria-labelledby="recent">
+          <section className="panel" aria-labelledby="recent" data-reveal="">
             <div className="panel__head">
               <h2 id="recent">{t("recent.title")}</h2>
               <Link to="/map">{t("common.viewAll")}</Link>
@@ -160,7 +164,7 @@ export default function Landing() {
               </div>
             )}
           </section>
-          <section className="panel" aria-labelledby="limits">
+          <section className="panel" aria-labelledby="limits" data-reveal="">
             <div className="panel__head">
               <h2 id="limits">{t("limits.title")}</h2>
             </div>
@@ -168,6 +172,6 @@ export default function Landing() {
           </section>
         </div>
       </section>
-    </>
+    </div>
   );
 }

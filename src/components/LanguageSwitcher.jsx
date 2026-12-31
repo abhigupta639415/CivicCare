@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { changeScreen } from "../utils/transitions";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
@@ -9,7 +10,10 @@ export default function LanguageSwitcher() {
   const { i18n, t } = useTranslation();
 
   function change(code) {
-    i18n.changeLanguage(code);
+    if (code === i18n.language) return;
+    changeScreen(() => {
+      i18n.changeLanguage(code);
+    });
     try {
       localStorage.setItem("civiccare_lang", code);
     } catch {

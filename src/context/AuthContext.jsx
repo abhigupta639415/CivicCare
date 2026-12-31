@@ -61,12 +61,15 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user,
-      login: async (email, password) => {
+      // `welcome` runs once the server has said yes and before the next page opens
+      login: async (email, password, welcome) => {
         const res = await loginApi(email, password);
+        await welcome?.();
         return remember(normalizeUser(res.user || res), res.token);
       },
-      signup: async (data) => {
+      signup: async (data, welcome) => {
         const res = await signupApi(data);
+        await welcome?.();
         return remember(normalizeUser(res.user || res), res.token);
       },
       logout: () => {

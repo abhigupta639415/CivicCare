@@ -3,9 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { AlertCircle, Eye, EyeOff, Info } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Info } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHome } from "../utils/roles";
+import { flash, prefersReducedMotion } from "../utils/transitions";
 import FilterTabs from "./FilterTabs";
 import { useIsSlow } from "./States";
 
@@ -47,7 +48,8 @@ export default function SignIn() {
   const [failure, setFailure] = useState("");
   const [isPasswordShown, setIsPasswordShown] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  const isSlow = useIsSlow(isBusy);
+  const [isWelcome, setIsWelcome] = useState(false);
+  const isSlow = useIsSlow(isBusy && !isWelcome);
   const isNew = mode === "signup";
 
   // "Lodge a complaint" leads here first: show where to go on.
@@ -85,6 +87,21 @@ export default function SignIn() {
     return found;
   }
 
+  /** Shows a tick on the button for a moment, so that it is clear that it worked. */
+  function welcome() {
+    setIsWelcome(true);
+    return new Promise((resolve) => setTimeout(resolve, prefersReducedMotion() ? 0 : 650));
+  }
+
+  function fillIn(email) {
+    setForm((now) => ({ ...now, email, password: DEMO_PASSWORD }));
+    setErrors({});
+    setFailure("");
+    flash(document.getElementById("auth-email"));
+    if (DEMO_PASSWORD) flash(document.getElementById("auth-password"));
+    else document.getElementById("auth-password")?.focus();
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setFailure("");
@@ -99,8 +116,8 @@ export default function SignIn() {
     try {
       const email = form.email.trim();
       const user = isNew
-        ? await signup({ name: form.name.trim(), email, password: form.password })
-        : await login(email, form.password);
+        ? await signup({ name: form.name.trim(), email, password: form.password }, welcome)
+        : await login(email, form.password, welcome);
       navigate(next && user.role === "citizen" ? next : getRoleHome(user.role), { replace: true });
     } catch (err) {
       setFailure(err.message || t("auth.failed"));
@@ -160,7 +177,7 @@ export default function SignIn() {
                 aria-pressed={isPasswordShown}
                 onClick={() => setIsPasswordShown((now) => !now)}
               >
-                {isPasswordShown ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                {isPasswordShown ? <EyeOff key="hide" className="fades-in" size={19} aria-hidden="true" /> : <Eye key="show" className="fades-in" size={19} aria-hidden="true" />}
               </button>
             </span>
           </Field>
@@ -170,8 +187,15 @@ export default function SignIn() {
               <span>{failure}</span>
             </p>
           )}
-          <button type="submit" className={`btn btn-primary btn-wide ${isBusy ? "is-busy" : ""}`} disabled={isBusy}>
-            {t(isBusy ? "pleaseWait" : isNew ? "createAccount" : "signIn")}
+          <button
+            type="submit"
+            className={`btn btn-primary btn-wide ${isWelcome ? "is-done" : isBusy ? "is-busy" : ""}`}
+            disabled={isBusy}
+          >
+            {isWelcome && <Check size={19} strokeWidth={3} aria-hidden="true" />}
+            <span key={isWelcome ? "done" : isBusy ? "busy" : mode} className="fades-in">
+              {t(isWelcome ? "auth.done" : isBusy ? "pleaseWait" : isNew ? "createAccount" : "signIn")}
+            </span>
           </button>
           <p className="field__hint" role="status">
             {isSlow ? `${t("loading.wakingTitle")} ${t("loading.wakingText")}` : ""}
@@ -181,7 +205,7 @@ export default function SignIn() {
         {SHOW_DEMO && !isNew && (
           <div className="demo">
             <p>
-              <strong>{t("demo.title")}</strong> {t("demo.text")}
+              <strong>{t("demo.title")}</strong> {t(DEMO_PASSWORD ? "demo.text" : "demo.textEmail")}
             </p>
             <div className="demo__roles">
               {DEMO_ACCOUNTS.map(({ role, email }) => (
@@ -189,11 +213,7 @@ export default function SignIn() {
                   key={role}
                   type="button"
                   aria-pressed={form.email === email}
-                  onClick={() => {
-                    setForm((now) => ({ ...now, email, password: DEMO_PASSWORD }));
-                    setErrors({});
-                    setFailure("");
-                  }}
+                  onClick={() => fillIn(email)}
                 >
                   {t(`roles.${role}`)}
                 </button>

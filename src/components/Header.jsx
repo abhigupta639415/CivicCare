@@ -7,6 +7,7 @@ import BrandMark from "./BrandMark";
 import DisplayControls from "./DisplayControls";
 import NotificationBell from "./NotificationBell";
 import Popover from "./Popover";
+import useMarker from "../hooks/useMarker";
 import { INFO_NAV, NAV, PUBLIC_NAV, REPORT_PATH } from "./navigation";
 
 /** The one main action. A visitor signs in first and is then taken to the form. */
@@ -84,6 +85,7 @@ export default function Header() {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const menu = useMarker('[aria-current="page"]');
   // The main action is a button of its own up here, so it is not in the menu bar as well
   const items = user ? (NAV[user.role] || []).filter(({ to }) => to !== REPORT_PATH) : PUBLIC_NAV;
   // Not on the form itself, nor on the first page, which has the button in its banner
@@ -109,7 +111,7 @@ export default function Header() {
       </header>
       <div className="menubar">
         <div className="wrap">
-          <nav className="nav" aria-label={t("nav.label")}>
+          <nav ref={menu} className="nav" aria-label={t("nav.label")}>
             {items.map(({ to, key, end }) => (
               <NavLink key={to} to={to} end={end}>
                 {t(key)}
@@ -126,8 +128,10 @@ export default function Header() {
 export function TabBar() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  useLocation(); // Drawn again when the page changes, which moves the marker
+  const bar = useMarker('[aria-current="page"]');
   return (
-    <nav className="tabbar" aria-label={t("nav.label")}>
+    <nav ref={bar} className="tabbar" aria-label={t("nav.label")}>
       {(NAV[user.role] || []).map(({ to, key, short, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end}>
           <Icon size={21} strokeWidth={1.9} aria-hidden="true" />

@@ -66,6 +66,7 @@ export default {
   },
   auth: {
     choose: "Sign in or register",
+    done: "Signed in",
     nameError: "Enter your full name.",
     emailError: "Enter an email address like name@example.com.",
     passwordMissing: "Enter your password.",
@@ -73,7 +74,12 @@ export default {
     failed: "Could not sign you in. Check your email and password, then try again.",
     first: "Sign in or register to lodge a complaint.",
   },
-  demo: { title: "Demo accounts.", text: "Choose a role to fill in the details.", password: "Password:" },
+  demo: {
+    title: "Demo accounts.",
+    text: "Choose a role to fill in the details.",
+    textEmail: "Choose a role to fill in the email address.",
+    password: "Password:",
+  },
   hero: {
     title: "Lodge civic complaints in Ranchi and track them until they are resolved",
     text: "Report potholes, garbage, water leakage, blocked drains and faulty streetlights. Each complaint goes to the department concerned with a fixed time limit, and is closed only with a photograph of the finished work.",

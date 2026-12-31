@@ -13,6 +13,7 @@ import MotionProvider from "./components/Motion.jsx";
 import { ToastProvider } from "./components/Toast.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
+import { startRipples } from "./utils/transitions.js";
 import "./i18n";
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -20,6 +21,8 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
+
+startRipples();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

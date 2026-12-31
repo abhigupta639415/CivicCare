@@ -1,7 +1,10 @@
-/** One choice out of a few. */
+import useMarker from "../hooks/useMarker";
+
+/** One choice out of a few. The marker slides to the one that is picked. */
 export default function FilterTabs({ label, options, value, onChange, className = "tabs" }) {
+  const box = useMarker('[aria-pressed="true"]');
   return (
-    <div className={className} role="group" aria-label={label}>
+    <div ref={box} className={className} role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}

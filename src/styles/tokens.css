@@ -28,8 +28,10 @@
   --radius-md: 6px;
   --border-width: 1px;
 
-  /* One pace for every change of state */
+  /* One pace for every change of state, and one for things that travel */
   --transition: 180ms ease;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --travel: 320ms var(--ease-out);
 
   --primary-700: #0f6b64;
   --primary-600: #0a4d48;
