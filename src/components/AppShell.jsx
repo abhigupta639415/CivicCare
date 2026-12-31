@@ -2,17 +2,18 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, WifiOff } from "lucide-react";
-import { createIssue } from "../api";
+import { createIssue, isDemo } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { getPortal } from "../utils/roles";
 import { flushOfflineQueue, getOfflineQueue } from "../utils/offlineQueue";
+import DemoBar from "./DemoBar";
 import DisplayControls from "./DisplayControls";
 import Footer from "./Footer";
 import Header, { TabBar } from "./Header";
 import { Loading } from "./States";
 import { useToast } from "./Toast";
 
-/** Reports written without a connection wait here and are sent once there is one. */
+/** Reports written without a connection wait here and are sent once there is one. Not from the demo, which would swallow them. */
 function OfflineQueue() {
   const { t } = useTranslation();
   const toast = useToast();
@@ -21,7 +22,7 @@ function OfflineQueue() {
   const [isSending, setIsSending] = useState(false);
 
   const send = useCallback(async () => {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || isDemo()) return;
     setIsSending(true);
     const { synced, remaining } = await flushOfflineQueue(createIssue);
     setIsSending(false);
@@ -46,7 +47,7 @@ function OfflineQueue() {
     };
   }, [send]);
 
-  if (isOnline && count === 0) return null;
+  if (isDemo() || (isOnline && count === 0)) return null;
   const Icon = isOnline ? RefreshCw : WifiOff;
 
   return (
@@ -88,6 +89,7 @@ export default function AppShell() {
         </div>
       </div>
       <Header />
+      <DemoBar />
       <OfflineQueue />
       <main id="main-content" className={`main ${isFlush ? "main--flush" : ""}`} tabIndex={-1}>
         <Suspense

@@ -18,7 +18,7 @@ export default function ForgotPassword() {
   const [isBusy, setIsBusy] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const back = (
-    <Link to={SIGN_IN_PATH[state?.portal] || SIGN_IN_PATH.citizen} className="account-form__back">
+    <Link to={SIGN_IN_PATH[state?.role] || SIGN_IN_PATH.citizen} className="account-form__back">
       {t("forgot.back")}
     </Link>
   );

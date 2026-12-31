@@ -16,7 +16,8 @@ export const env = {
   clientOrigins,
   // Where links in emails lead: the public site rather than a local copy
   appUrl: (process.env.APP_URL || clientOrigins.find((origin) => origin.startsWith("https://")) || clientOrigins[0]).replace(/\/+$/, ""),
-  syncDemoAccounts: process.env.SYNC_DEMO_ACCOUNTS === "true",
+  // What staff type in to create their own account. Shorter codes are not accepted: they are easy to guess.
+  staffSignupCode: (process.env.STAFF_SIGNUP_CODE || "").trim().length >= 8 ? process.env.STAFF_SIGNUP_CODE.trim() : "",
   brevoApiKey: process.env.BREVO_API_KEY || "",
   mailFrom: process.env.MAIL_FROM || process.env.SMTP_FROM || "CivicCare <no-reply@civiccare.local>",
   cloudinary: {

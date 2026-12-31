@@ -1,36 +1,41 @@
-// Unified API facade.
-// Set VITE_USE_MOCK=true to run entirely with the in-memory mock backend without a server.
+// One way in to the data for the whole app. It comes from the server, except in two cases, when it
+// is sample data kept in the browser: a build with VITE_USE_MOCK=true, and a visitor in the demo.
+import { isDemoAccount } from "../utils/demo";
 import * as mockApi from "./mockApi";
 import * as realApi from "./client";
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
-const active = USE_MOCK ? mockApi : realApi;
+const usual = USE_MOCK ? mockApi : realApi;
 
-export const DEPARTMENTS = active.DEPARTMENTS;
-export const CATEGORIES = active.CATEGORIES;
+/** Whether the person who is logged in is one of the sample people. */
+export const isDemo = () => !USE_MOCK && (localStorage.getItem("civiccare_token") || "").startsWith(mockApi.TOKEN_PREFIX);
 
-export const loginApi = active.loginApi;
-export const signupApi = active.signupApi;
-export const forgotPasswordApi = active.forgotPasswordApi;
-export const resetPasswordApi = active.resetPasswordApi;
-export const getMeApi = active.getMeApi;
-export const getIssues = active.getIssues;
-export const getPublicIssues = active.getPublicIssues;
-export const getIssueById = active.getIssueById;
-export const createIssue = active.createIssue;
-export const updateIssueStatus = active.updateIssueStatus;
-export const assignIssue = active.assignIssue;
-export const toggleUpvote = active.toggleUpvote;
-export const confirmResolution = active.confirmResolution;
-export const getWorkers = active.getWorkers;
-export const getNotifications = active.getNotifications;
-export const markNotificationRead = active.markNotificationRead;
-export const markAllNotificationsRead = active.markAllNotificationsRead;
-export const getDashboardStats = active.getDashboardStats;
-export const checkDuplicates = active.checkDuplicates;
-export const classifyPreview = active.classifyPreview;
-export const reverseGeocode = active.reverseGeocode;
-export const mergeIssues = active.mergeIssues;
-export const flagIssue = active.flagIssue;
-export const uploadImages = active.uploadImages;
+const call = (name) => (...args) => (isDemo() ? mockApi : usual)[name](...args);
+
+export const { DEPARTMENTS, CATEGORIES } = usual;
+
+export const loginApi = (details) => (isDemoAccount(details) ? mockApi : usual).loginApi(details);
+export const signupApi = usual.signupApi;
+export const forgotPasswordApi = usual.forgotPasswordApi;
+export const resetPasswordApi = usual.resetPasswordApi;
+export const getMeApi = call("getMeApi");
+export const getIssues = call("getIssues");
+export const getPublicIssues = call("getPublicIssues");
+export const getIssueById = call("getIssueById");
+export const createIssue = call("createIssue");
+export const updateIssueStatus = call("updateIssueStatus");
+export const assignIssue = call("assignIssue");
+export const toggleUpvote = call("toggleUpvote");
+export const confirmResolution = call("confirmResolution");
+export const getWorkers = call("getWorkers");
+export const getNotifications = call("getNotifications");
+export const markNotificationRead = call("markNotificationRead");
+export const markAllNotificationsRead = call("markAllNotificationsRead");
+export const getDashboardStats = call("getDashboardStats");
+export const checkDuplicates = call("checkDuplicates");
+export const classifyPreview = call("classifyPreview");
+export const reverseGeocode = call("reverseGeocode");
+export const mergeIssues = call("mergeIssues");
+export const flagIssue = call("flagIssue");
+export const uploadImages = call("uploadImages");

@@ -5,7 +5,7 @@ import { resetPasswordApi } from "../../api";
 import { Failure, Field, MIN_PASSWORD, SubmitButton } from "../../components/AuthForm";
 import Page from "../../components/Page";
 import { useAuth } from "../../context/AuthContext";
-import { SIGN_IN_PATH } from "../../utils/roles";
+import { SIGN_IN_PATH, normalizeRoleKey } from "../../utils/roles";
 
 /** Opened from the link in the email, which carries its code after the # in the address. */
 export default function ResetPassword() {
@@ -30,9 +30,9 @@ export default function ResetPassword() {
     }
     setIsBusy(true);
     try {
-      const { email, portal } = await resetPasswordApi(token, password);
+      const { email, role } = await resetPasswordApi(token, password);
       logout(); // The new password has ended every session, this one included
-      navigate(SIGN_IN_PATH[portal], { replace: true, state: { email, isReset: true } });
+      navigate(SIGN_IN_PATH[normalizeRoleKey(role)], { replace: true, state: { email, isReset: true } });
     } catch (err) {
       if (err.code === "BAD_LINK") setIsBadLink(true);
       else setFailure(err.message);

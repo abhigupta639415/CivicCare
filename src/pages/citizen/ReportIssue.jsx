@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { AlertCircle, Check, CheckCircle2, CopyCheck, Info, WifiOff } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { CATEGORIES, checkDuplicates, classifyPreview, createIssue, toggleUpvote } from "../../api";
+import { CATEGORIES, checkDuplicates, classifyPreview, createIssue, isDemo, toggleUpvote } from "../../api";
 import CategoryIcon from "../../components/CategoryIcon";
 import LocationPickerMap from "../../components/LocationPickerMap";
 import Page from "../../components/Page";
@@ -281,7 +281,7 @@ export default function ReportIssue() {
       setIsSaved(true);
     };
 
-    if (!navigator.onLine) {
+    if (!navigator.onLine && !isDemo()) {
       saveForLater();
       return;
     }

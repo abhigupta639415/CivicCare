@@ -13,7 +13,7 @@ CivicCare connects citizens, municipal administrators, electricians, and field w
 
 1. **Easy Reporting:** Attach up to 3 compressed photos (camera or gallery), auto-detect GPS location with a draggable Leaflet/OpenStreetMap pin, reverse-geocode addresses via backend-proxied Nominatim, and dictate complaints in **English or Hindi** using the Web Speech API.
 2. **Smart Categorization & Prioritization:** Server-side pluggable classifier (`server/src/services/classifier.js`) supporting **English + Hindi keyword rules** (with optional Gemini API hook via `CLASSIFIER_PROVIDER=gemini`). Critical hazards (open manhole, live wire, major water main break) are automatically flagged **Critical** (24h SLA).
-3. **Auto-Routing:** Issues are mapped to the responsible department/role (Electrical → Electrician; Roads/Sanitation/Water/Drainage → Field Worker) and Ranchi ward/zone. Admins can manually reassign anytime.
+3. **Auto-Routing:** Issues are mapped to the responsible department/role (Electrical → Electrician; Roads/Sanitation/Water/Drainage → Field Worker) and Ranchi ward/zone. Of the people with that role, the one with the fewest open complaints gets it. Admins can manually reassign anytime.
 4. **Resolution Proof & Accountability:** Staff must attach an **after photo** to mark an issue Resolved. Citizens inspect side-by-side **Before / After** evidence, then **Confirm & Rate (1–5 stars)** or **Reopen** with a reason. Full `who / what / when` activity timelines are visible to every role.
 5. **Differentiators:** Duplicate detection (~50m + category + text similarity) with one-click upvote, admin duplicate merging, priority-boosting upvotes, **Public Issue Map** with marker clustering, **Admin Heatmap**, **Department Leaderboard**, **SLA overdue alerts**, and spam control (per-user rate limits + admin hide/restore).
 6. **Inclusion & Reliability:** the whole app in **English and Hindi** (`react-i18next`), **PWA** (manifest + service worker), **offline report queue** with automatic sync, a tab bar on phones, keyboard-accessible dialogs, high contrast, three text sizes, and reduced motion.
@@ -53,15 +53,15 @@ flowchart LR
 civiccare/
 ├── public/                 # manifest.json, sw.js, logo/ (the CivicCare logo and app icons)
 ├── src/
-│   ├── api/                # index.js facade, client.js (real REST), mockApi.js (VITE_USE_MOCK=true)
+│   ├── api/                # index.js facade, client.js (real REST), mockApi.js (sample data for the demo)
 │   ├── components/         # AppShell, Header, Footer, SignIn, Figures, Progress, DataTable, IssueSheet,
 │   │                       # LocationPickerMap, PhotoPicker, VoiceInputButton, NotificationBell, …
 │   ├── context/            # AuthContext (JWT + /auth/me check in the background), ThemeContext
-│   ├── hooks/              # useIssues, useSelectedIssue (?issue= in the address), usePhotos
+│   ├── hooks/              # useIssues, useSelectedIssue (?issue= in the address), usePhotos, useDemo
 │   ├── i18n/               # en.js, hi.js, info.js (about, help, privacy, …)
 │   ├── pages/
-│   │   ├── Landing.jsx     # Home page with the two logins, services, figures and time limits
-│   │   ├── account/        # SignInPage (citizen or organisation), ForgotPassword, ResetPassword
+│   │   ├── Landing.jsx     # Home page with the logins, the demo, services, figures and time limits
+│   │   ├── account/        # RoleChoice, SignInPage (one per role), ForgotPassword, ResetPassword
 │   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
 │   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
 │   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments
@@ -75,7 +75,7 @@ civiccare/
 │   │   ├── middleware/     # auth.js (JWT/RBAC), errorHandler.js, rateLimiters.js, upload.js
 │   │   ├── models/         # User.js, Issue.js (2dsphere geo index), Notification.js
 │   │   ├── routes/         # auth, issues, stats, notifications, uploads, geocode
-│   │   ├── services/       # classifier, storage, notifications, geocode, duplicates
+│   │   ├── services/       # classifier, routing, storage, notifications, geocode, duplicates
 │   │   ├── app.js, index.js, seed.js
 │   └── tests/services.test.js
 ├── render.yaml             # Render backend blueprint
@@ -114,9 +114,8 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 | Variable | Purpose |
 |---|---|
 | `VITE_API_URL` | Backend API base URL (e.g. `http://localhost:5000/api` or `https://civiccare-api.onrender.com/api`) |
-| `VITE_USE_MOCK` | `true` to use in-memory mock API instead of backend |
-| `VITE_SHOW_DEMO` | `true` to show the demo accounts on the login screen |
-| `VITE_DEMO_PASSWORD` | Optional. Shown publicly in the demo box; must equal `SEED_DEMO_PASSWORD`. Leave empty to show emails only |
+| `VITE_USE_MOCK` | `true` to run the whole site on sample data instead of the backend |
+| `VITE_SHOW_DEMO` | `false` to leave out the demo (shown by default) |
 
 ### Backend (`server/.env.example`)
 | Variable | Purpose |
@@ -133,8 +132,8 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 | `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` | Sends email over SMTP instead, when `BREVO_API_KEY` is empty |
 | `MAIL_FROM` | Sender, e.g. `CivicCare <you@example.com>`. With Brevo it must be a sender you have verified there |
 | `APP_URL` | Address of the site for links in emails (default: the first `https://` address in `CLIENT_ORIGIN`) |
-| `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed`, `npm run reset-demo` and `SYNC_DEMO_ACCOUNTS` (8+ characters) |
-| `SYNC_DEMO_ACCOUNTS` | `true` to create the demo accounts, or reset their password to `SEED_DEMO_PASSWORD`, whenever the server starts. Touches no complaints |
+| `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed` and `npm run reset-demo` (8+ characters) |
+| `STAFF_SIGNUP_CODE` | Office code that staff type in to register (8+ characters). Staff cannot register while it is empty |
 
 ---
 
@@ -143,8 +142,8 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 | Method | Path | Auth / Role | Description |
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Health check & active storage/classifier mode |
-| `POST` | `/api/auth/register` | Public | Register citizen account |
-| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT. `portal` (`citizen` or `organisation`) refuses accounts of the other login page |
+| `POST` | `/api/auth/register` | Public | Register. The staff roles need `staffCode` |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT. With `role`, accounts of another role are refused |
 | `POST` | `/api/auth/forgot-password` | Public (5/15 min) | Email a link to set a new password. Answers the same whether or not the account exists |
 | `POST` | `/api/auth/reset-password` | Public | Set a new password with the code from the link, which ends all earlier sessions |
 | `GET` | `/api/auth/me` | Auth | Current authenticated user profile |
@@ -170,16 +169,29 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 
 ---
 
-## Two Logins
+## Logins
 
 | Page | For | Opens |
 |---|---|---|
-| `/login` | Citizens. They can register here | `/citizen` |
-| `/login/organisation` | Municipal officers, electricians and field workers. No registration | `/municipal`, `/electrician` or `/fieldworker` |
+| `/login` | Citizens | `/citizen` |
+| `/login/organisation` | Staff, who choose their role here first | the login page of that role |
+| `/login/organisation/municipal` | Municipal officers | `/municipal` |
+| `/login/organisation/electrician` | Electricians | `/electrician` |
+| `/login/organisation/fieldworker` | Field workers | `/fieldworker` |
 
-An account works only at its own page, and the server checks the role again on every request. The organisation has a solid teal menu bar, so that it is clear which part you are in.
+An account works only at the page of its own role, and the server checks the role again on every request. The organisation has a solid teal menu bar, so that it is clear which part you are in.
+
+**Registering.** Everyone can create an account with their own email address. For the three staff roles the form also asks for the **office code**, which is `STAFF_SIGNUP_CODE` on the server. Without it anyone could register as a municipal officer, change complaints and read who lodged them. Give the code only to staff, and change it when it has got around: accounts that exist keep working. Until a code is set, staff cannot register.
 
 **Forgot password** emails a link that works once, for 30 minutes. It needs `BREVO_API_KEY` or `SMTP_HOST`; without them the page says that the site cannot send email. In local development the link is written to the server console instead. Demo accounts are left out, and no email is ever sent to them.
+
+---
+
+## Demo
+
+The home page and the login pages have a button that opens the demo of each role at once, with nothing to fill in. It can also be opened by typing: the password is `Demo@1234` for `citizen@`, `municipal@`, `electrician@` and `fieldworker@civiccare.com`.
+
+The demo runs on sample data in the browser (`src/api/mockApi.js`) and never calls the server, so it opens immediately, needs no settings and cannot show or change real complaints. A bar under the menu switches between the roles. Changes are kept until the browser tab is closed, so a complaint can be lodged as a citizen, assigned as an officer and finished as a worker. Set `VITE_SHOW_DEMO=false` to leave the demo out.
 
 ---
 
@@ -187,8 +199,7 @@ An account works only at its own page, and the server checks the role again on e
 
 Run `npm run seed` inside `/server`. All demo accounts receive the password from `SEED_DEMO_PASSWORD` in `server/.env` (there is no default). `npm run seed` also **deletes all existing issues and notifications**. If demo login says "Invalid email or password", run `npm run reset-demo` instead: it sets the demo passwords and leaves reports untouched.
 
-To have the login pages fill in the email address **and the password**, set `VITE_SHOW_DEMO=true` and `VITE_DEMO_PASSWORD` on the frontend and the same value as `SEED_DEMO_PASSWORD` on the server, with `SYNC_DEMO_ACCOUNTS=true`. The password is then public: anyone can enter as a municipal officer, change complaints and see the names and email addresses of the people who lodged them. Do this only on a site without real users.
-
+These are accounts in the database, with real access to it. The demo on the website does not use them. The server refuses `Demo@1234` as their password, because it is public.
 
 | Role | Email | Ward / Area |
 |---|---|---|
@@ -205,11 +216,11 @@ To have the login pages fill in the email address **and the password**, set `VIT
 1. Push this repo to GitHub.
 2. In Render, choose **New → Blueprint** and select `render.yaml` (or create a Web Service with Root Directory `server`, Build `npm install`, Start `npm start`, Health Check `/api/health`).
 3. Set `MONGO_URI`, `CLOUDINARY_*`, and `CLIENT_ORIGIN` (your Vercel URL). `JWT_SECRET` is auto-generated.
-4. For "Forgot password", set `BREVO_API_KEY` and `MAIL_FROM`.
+4. For "Forgot password", set `BREVO_API_KEY` and `MAIL_FROM`. For staff to register, set `STAFF_SIGNUP_CODE`.
 5. Run `npm run seed` once via Render Shell (with `SEED_DEMO_PASSWORD` set) if you want sample Ranchi data.
 
 ### Frontend → Vercel
 1. Set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`.
-2. Set `VITE_USE_MOCK=false` and `VITE_SHOW_DEMO=false` (or `true` if you want email hints shown on the login screen for evaluators).
+2. Leave `VITE_USE_MOCK` at `false`. The demo is shown unless `VITE_SHOW_DEMO=false`.
 3. `vercel.json` is already configured for React Router SPA rewrites.
 4. Redeploy.

@@ -34,8 +34,20 @@ export function getRoleHome(role) {
   return ROLE_TO_ROUTE[role] || "/citizen";
 }
 
-/** Citizens and the municipal organisation have a sign-in page and a dashboard of their own. */
-export const SIGN_IN_PATH = { citizen: "/login", organisation: "/login/organisation" };
+/** Staff first choose their role on this page, then log in on the page of that role. */
+export const ORGANISATION_PATH = "/login/organisation";
+
+export const SIGN_IN_PATH = {
+  citizen: "/login",
+  municipal: `${ORGANISATION_PATH}/municipal`,
+  electrician: `${ORGANISATION_PATH}/electrician`,
+  fieldworker: `${ORGANISATION_PATH}/fieldworker`,
+};
+
+export const STAFF_ROLES = ["municipal", "electrician", "fieldworker"];
+
+/** The names the server uses for the roles. */
+export const SERVER_ROLE = { citizen: "citizen", municipal: "municipal_admin", electrician: "electrician", fieldworker: "field_worker" };
 
 export function getPortal(role) {
   return normalizeRoleKey(role) === "citizen" ? "citizen" : "organisation";

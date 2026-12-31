@@ -57,21 +57,22 @@ async function setUp(t, fields = {}) {
 
 const getToken = (email) => email.textContent.match(/reset-password#([0-9a-f]{64})/)[1];
 
-test("each account signs in only at its own page", async (t) => {
+test("each account logs in only under its own role", async (t) => {
   const { user, post } = await setUp(t);
-  const login = (portal, password = "old-password") => post("login", { email: user.email, password, portal });
+  const login = (role, password = "old-password") => post("login", { email: user.email, password, role });
 
   assert.equal((await login("citizen")).status, 200);
-  assert.equal((await login(undefined)).status, 200, "older versions of the site do not name a page");
-  const wrong = await login("organisation");
-  assert.deepEqual([wrong.status, wrong.body.code, wrong.body.token], [403, "WRONG_PORTAL", undefined]);
-  assert.equal((await login("organisation", "guess")).body.code, undefined, "a wrong password says nothing about the account");
-  assert.equal((await login("somewhere")).status, 400);
+  assert.equal((await login(undefined)).status, 200, "older versions of the site do not name a role");
+  const wrong = await login("municipal_admin");
+  assert.deepEqual([wrong.status, wrong.body.code, wrong.body.role, wrong.body.token], [403, "WRONG_ROLE", "citizen", undefined]);
+  const guess = await login("municipal_admin", "guess");
+  assert.deepEqual([guess.status, guess.body.role], [401, undefined], "a wrong password says nothing about the account");
+  assert.equal((await login("mayor")).status, 400);
 
-  for (const role of ["municipal_admin", "electrician", "field_worker"]) {
+  const staff = ["municipal_admin", "electrician", "field_worker"];
+  for (const role of staff) {
     user.role = role;
-    assert.equal((await login("organisation")).status, 200, role);
-    assert.equal((await login("citizen")).status, 403, role);
+    for (const chosen of ["citizen", ...staff]) assert.equal((await login(chosen)).status, chosen === role ? 200 : 403, `${role} as ${chosen}`);
   }
 });
 
@@ -90,7 +91,7 @@ test("a forgotten password is replaced through the emailed link, once", async (t
 
   assert.equal((await post("reset-password", { token, password: "short" })).status, 400);
   const done = await post("reset-password", { token, password: "new-password" });
-  assert.deepEqual([done.status, done.body], [200, { email: user.email, portal: "citizen" }]);
+  assert.deepEqual([done.status, done.body], [200, { email: user.email, role: "citizen" }]);
 
   assert.equal((await post("login", { email: user.email, password: "old-password" })).status, 401);
   assert.equal((await post("login", { email: user.email, password: "new-password" })).status, 200);

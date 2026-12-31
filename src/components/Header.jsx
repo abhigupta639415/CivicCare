@@ -91,7 +91,7 @@ function AccountMenu() {
                 type="button"
                 onClick={() => {
                   logout();
-                  navigate(SIGN_IN_PATH[getPortal(user.role)]);
+                  navigate(SIGN_IN_PATH[user.role]);
                 }}
               >
                 <LogOut size={18} strokeWidth={2} aria-hidden="true" />
@@ -121,13 +121,13 @@ export default function Header() {
         <div className="wrap">
           <Link to={user ? getRoleHome(user.role) : "/"} className="brand">
             <BrandMark>
-              <span className="brand__line">{t(user ? `login.${getPortal(user.role)}.portal` : "appLine")}</span>
+              <span className="brand__line">{t(user ? `login.portal.${getPortal(user.role)}` : "appLine")}</span>
             </BrandMark>
           </Link>
           <div className="masthead__actions">
             {canLodge && <LodgeButton className="masthead__wide" />}
             {user ? (
-              <NotificationBell />
+              <NotificationBell key={user.id} />
             ) : (
               <div className="masthead__wide">
                 <LoginMenu />

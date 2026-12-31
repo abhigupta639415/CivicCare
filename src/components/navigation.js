@@ -1,7 +1,22 @@
-import { ClipboardCheck, ClipboardList, FilePlus2, House, LayoutDashboard, ListChecks, Map, UserPlus } from "lucide-react";
-import { SIGN_IN_PATH } from "../utils/roles";
+import {
+  ClipboardCheck,
+  ClipboardList,
+  FilePlus2,
+  HardHat,
+  House,
+  Landmark,
+  LayoutDashboard,
+  ListChecks,
+  Map,
+  UserPlus,
+  UserRound,
+  Zap,
+} from "lucide-react";
+import { ORGANISATION_PATH, SIGN_IN_PATH } from "../utils/roles";
 
 export const REPORT_PATH = "/citizen/report";
+
+export const ROLE_ICON = { citizen: UserRound, municipal: Landmark, electrician: Zap, fieldworker: HardHat };
 
 export const NAV = {
   citizen: [
@@ -31,6 +46,9 @@ export const INFO_NAV = [
   { to: "/help", key: "footer.help" },
 ];
 
-export const LOGIN_NAV = Object.entries(SIGN_IN_PATH).map(([portal, to]) => ({ to, key: `login.${portal}.title` }));
+export const LOGIN_NAV = [
+  { to: SIGN_IN_PATH.citizen, key: "login.citizen.title" },
+  { to: ORGANISATION_PATH, key: "login.organisation.title" },
+];
 
 export const PUBLIC_NAV = [{ to: "/", key: "nav.home", end: true }, { to: "/map", key: "nav.publicMap" }, ...INFO_NAV];

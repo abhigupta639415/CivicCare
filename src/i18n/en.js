@@ -75,16 +75,27 @@ export default {
     first: "Log in or register to lodge a complaint.",
     exists: "There is already an account with this email address. Log in instead.",
     forgot: "Forgot password?",
+    code: "Office code",
+    codeHint: "Your municipal office gives you this code. Only staff with the code can create an account.",
+    codeMissing: "Enter the office code.",
+    codeWrong: "The office code is not correct. Ask your municipal office for it.",
+    staffClosed: "Staff accounts cannot be created here yet, because no office code has been set for this website.",
   },
   login: {
     menu: "Login",
     choose: "Login",
+    titleFor: "{{role}} login",
+    change: "Choose another role",
     goTo: "Go to {{page}}",
+    wrongRole: "This account has the role {{role}}.",
     newHere: "New here?",
     register: "Register as a citizen",
+    portal: {
+      citizen: "Citizen Portal, Ranchi",
+      organisation: "Organisation Portal, Ranchi",
+    },
     citizen: {
       title: "Citizen login",
-      portal: "Citizen Portal, Ranchi",
       short: "Lodge complaints and follow them",
       text: "For everyone who wants to report a civic problem in Ranchi.",
       points: {
@@ -93,20 +104,36 @@ export default {
         three: "Confirm the finished work or reopen the complaint",
       },
       other: "Do you work for the municipal organisation?",
-      wrongPage: "This is a citizen account.",
     },
     organisation: {
       title: "Organisation login",
-      portal: "Organisation Portal, Ranchi",
       short: "For municipal officers and field staff",
-      text: "For municipal officers and field staff. Staff accounts cannot be registered here.",
-      points: {
-        one: "Municipal officers see every complaint and assign the work",
-        two: "Electricians get complaints about streetlights and wiring",
-        three: "Field workers get complaints about roads, waste, water and drains",
-      },
+      text: "First choose your role. Then log in with your own email address and password, or register.",
       other: "Do you want to lodge a complaint?",
-      wrongPage: "This is a staff account.",
+    },
+    municipal: {
+      text: "For officers who see every complaint and assign the work.",
+      points: {
+        one: "See every complaint in the city and which ones are overdue",
+        two: "Assign the work to electricians and field workers",
+        three: "Compare how the departments are doing",
+      },
+    },
+    electrician: {
+      text: "For those who repair streetlights and wiring.",
+      points: {
+        one: "Complaints about streetlights and wiring come to you",
+        two: "See the place, the photographs and the time limit of each one",
+        three: "Close the work with a photograph of the repair",
+      },
+    },
+    fieldworker: {
+      text: "For those who look after roads, waste, water and drains.",
+      points: {
+        one: "Complaints about roads, waste, water and drains come to you",
+        two: "See the place, the photographs and the time limit of each one",
+        three: "Close the work with a photograph of the result",
+      },
     },
   },
   forgot: {
@@ -117,7 +144,7 @@ export default {
     sentTitle: "Check your email",
     sentText: "If there is an account for {{email}}, a link to set a new password is on its way.",
     sentHint: "The link works once, for 30 minutes. If you do not see the email, look in the spam folder.",
-    demo: "This is a demo account, so its password cannot be changed. You can fill it in from the login page.",
+    demo: "This is a demo account, so its password cannot be changed. You can open the demo from the login page.",
     noEmail: "This website cannot send email yet, so a password cannot be reset here.",
   },
   reset: {
@@ -131,10 +158,14 @@ export default {
     askAgain: "Ask for a new link",
   },
   demo: {
-    title: "Demo login.",
-    text: "Press a button to fill in the email address and the password.",
-    textEmail: "Press a button to fill in the email address.",
-    password: "Password:",
+    title: "Demo",
+    see: "See the demo",
+    seeText: "Opens at once with sample data. Nothing to fill in.",
+    openAs: "Open the demo: {{role}}",
+    password: "Demo password for all roles:",
+    barText: "This is sample data. Your changes stay in this browser tab.",
+    viewAs: "See the demo as",
+    leave: "Leave the demo",
   },
   hero: {
     title: "Lodge civic complaints in Ranchi and track them until they are resolved",
