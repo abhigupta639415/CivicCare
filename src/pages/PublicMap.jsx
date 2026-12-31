@@ -1,261 +1,350 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { MapPin, X } from "lucide-react";
 import L, { createClusterGroup, createHeatLayer } from "../lib/leaflet";
-import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
-import { CATEGORIES, DEPARTMENTS, getPublicIssues, toggleUpvote } from "../api";
-import { RANCHI_CENTER, getIssueMarkerIcon } from "../utils/leafletIcons";
-import { EmptyState, Loading } from "../components/IssueCard";
-import { StatusBadge, PriorityBadge } from "../components/Badges";
-import { getRoleHome } from "../utils/roles";
+import { CATEGORIES, getPublicIssues, toggleUpvote } from "../api";
+import { RANCHI_CENTER, TILES, createClusterIcon, getIssueMarkerIcon } from "../utils/leafletIcons";
+import { getCategory, urgencyColor } from "../utils/categories";
+import { getAddress, getPosition, getVotes } from "../utils/journey";
+import useIssues from "../hooks/useIssues";
+import CategoryIcon from "../components/CategoryIcon";
+import FilterTabs from "../components/FilterTabs";
+import IssuePhoto from "../components/IssuePhoto";
+import Roller from "../components/Roller";
+import UpvoteButton from "../components/UpvoteButton";
+import { JourneyLine } from "../components/Journey";
+import { PriorityBadge, SlaBadge, StatusBadge } from "../components/Badges";
+import { LoadError, useIsSlow } from "../components/States";
+import { prefersReducedMotion, settle } from "../components/Motion";
+import { useDocumentTitle } from "../components/Page";
 
-function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+const STATUSES = ["Pending", "In Progress", "Resolved"];
+const PRIORITIES = ["Critical", "High", "Medium", "Low"];
+// The server sends at most this many. Only then is it worth asking it again for each filter.
+const SERVER_LIMIT = 500;
 
-function ClusterLayer({ issues, onSelect }) {
+const isNearRanchi = ([lat, lng]) => Math.hypot(lat - RANCHI_CENTER[0], lng - RANCHI_CENTER[1]) < 0.4;
+
+function Pins({ issues, selected, onSelect }) {
   const map = useMap();
+  const markers = useRef(new Map());
+  const group = useRef(null);
+  const hasFitted = useRef(false);
 
   useEffect(() => {
-    const group = createClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48 });
-    issues.forEach((issue) => {
-      const lat = issue.location?.lat ?? issue.lat;
-      const lng = issue.location?.lng ?? issue.lng;
-      if (typeof lat !== "number" || typeof lng !== "number") return;
-
-      const marker = L.marker([lat, lng], { icon: getIssueMarkerIcon(issue) });
-      const popupEl = document.createElement("div");
-      popupEl.style.minWidth = "190px";
-      popupEl.innerHTML = `
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${escapeHtml(issue.title)}</div>
-        <div style="font-size:12px;opacity:0.8;margin-bottom:4px;">${escapeHtml(issue.category)} · ${escapeHtml(issue.status)}</div>
-        <div style="font-size:12px;margin-bottom:8px;">Priority: <b>${escapeHtml(issue.priority)}</b> · ▲ ${issue.upvoteCount ?? issue.upvotes?.length ?? 0}</div>
-      `;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = "Inspect / Upvote";
-      btn.className = "btn btn-primary btn-sm";
-      btn.style.width = "100%";
-      btn.onclick = () => onSelect(issue);
-      popupEl.appendChild(btn);
-
-      marker.bindPopup(popupEl);
-      group.addLayer(marker);
+    const cluster = createClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 44,
+      iconCreateFunction: createClusterIcon,
+      animate: !prefersReducedMotion(),
     });
+    const shown = new Map();
+    issues.forEach((issue, index) => {
+      const position = getPosition(issue);
+      if (!position) return;
+      const marker = L.marker(position, {
+        icon: getIssueMarkerIcon(issue, { delay: hasFitted.current ? 0 : Math.min(index, 14) * 60 }),
+        title: issue.title,
+        alt: issue.title,
+        issue,
+      });
+      marker.on("click", () => onSelect(issue.id));
+      shown.set(issue.id, marker);
+      cluster.addLayer(marker);
+    });
+    map.addLayer(cluster);
+    markers.current = shown;
+    group.current = cluster;
 
-    map.addLayer(group);
-    return () => {
-      if (map.hasLayer(group)) {
-        map.removeLayer(group);
-      }
-    };
+    if (!hasFitted.current && shown.size) {
+      const near = issues.map(getPosition).filter((position) => position && isNearRanchi(position));
+      if (near.length) map.fitBounds(near, { padding: [56, 56], maxZoom: 14, animate: false });
+      hasFitted.current = true;
+    }
+    return () => map.removeLayer(cluster);
   }, [issues, map, onSelect]);
 
+  useEffect(() => {
+    const marker = markers.current.get(selected);
+    if (!marker) return undefined;
+    const mark = (isOn) => marker.getElement()?.classList.toggle("is-active", isOn);
+    const show = () => mark(true);
+    const position = marker.getLatLng();
+    const zoom = Math.max(map.getZoom(), 15);
+    // The pin may be inside a group until the map has moved close enough.
+    map.on("zoomend moveend", show);
+    group.current.on("animationend", show);
+    if (prefersReducedMotion()) map.setView(position, zoom, { animate: false });
+    else map.flyTo(position, zoom, { duration: 0.8 });
+    show();
+    return () => {
+      map.off("zoomend moveend", show);
+      group.current?.off("animationend", show);
+      mark(false);
+    };
+  }, [selected, issues, map]);
+
   return null;
 }
 
-function HeatLayer({ issues }) {
+const HEAT = { Critical: 1, High: 0.8, Medium: 0.55, Low: 0.35 };
+
+function Heat({ issues }) {
   const map = useMap();
-
   useEffect(() => {
-    const points = issues
-      .filter((i) => typeof (i.location?.lat ?? i.lat) === "number" && typeof (i.location?.lng ?? i.lng) === "number")
-      .map((i) => {
-        const weight = i.priority === "Critical" ? 1.0 : i.priority === "High" ? 0.8 : i.priority === "Medium" ? 0.55 : 0.35;
-        return [i.location?.lat ?? i.lat, i.location?.lng ?? i.lng, weight];
-      });
-
+    const points = issues.flatMap((issue) => {
+      const position = getPosition(issue);
+      return position ? [[...position, HEAT[issue.priority] || 0.35]] : [];
+    });
     const layer = createHeatLayer(points, {
-      radius: 28,
-      blur: 18,
-      maxZoom: 16,
-      gradient: { 0.25: "#0E5E6F", 0.55: "#E8A33D", 0.85: "#B91C1C", 1.0: "#7F1D1D" },
+      radius: 38,
+      blur: 26,
+      maxZoom: 11,
+      minOpacity: 0.3,
+      gradient: { 0.2: "#2b52cc", 0.5: "#ffc420", 0.8: "#cb3a1b", 1: "#7e1023" },
     });
     map.addLayer(layer);
-    return () => {
-      if (map.hasLayer(layer)) {
-        map.removeLayer(layer);
-      }
-    };
+    return () => map.removeLayer(layer);
   }, [issues, map]);
-
   return null;
+}
+
+function SelectedCard({ issue, user, onUpvote, onClose }) {
+  const { t } = useTranslation();
+  return (
+    <m.article
+      className="map-card"
+      initial={{ y: 40, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: 30, opacity: 0, transition: { duration: 0.15 } }}
+      transition={settle}
+      aria-label={issue.title}
+    >
+      <IssuePhoto issue={issue} className="map-card__photo" />
+      <div className="map-card__body">
+        <h2>{issue.title}</h2>
+        <p className="issue-card__place">
+          <MapPin size={14} strokeWidth={2} aria-hidden="true" />
+          <span>{getAddress(issue) || t("issue.noAddress")}</span>
+        </p>
+        <JourneyLine issue={issue} />
+        <div className="sheet__badges" style={{ marginTop: 0 }}>
+          <PriorityBadge priority={issue.priority} />
+          <SlaBadge issue={issue} />
+          <UpvoteButton issue={issue} currentUserId={user?.id} onUpvote={onUpvote} withLabel />
+        </div>
+      </div>
+      <button type="button" className="icon-btn map-card__close" onClick={onClose} aria-label={t("common.close")}>
+        <X size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+    </m.article>
+  );
+}
+
+function Legend({ mode }) {
+  const { t } = useTranslation();
+  if (mode === "heat") {
+    return (
+      <p className="legend legend--heat">
+        {t("map.fewer")} <i aria-hidden="true" /> {t("map.more")}
+      </p>
+    );
+  }
+  return (
+    <ul className="legend" aria-label={t("map.legend")}>
+      {PRIORITIES.map((priority) => (
+        <li key={priority}>
+          <i style={{ background: urgencyColor({ priority }) }} /> {t(`priority.${priority}`)}
+        </li>
+      ))}
+      <li>
+        <i style={{ background: "var(--pin-fixed)" }} /> {t("status.Resolved")}
+      </li>
+    </ul>
+  );
 }
 
 export default function PublicMap() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [issues, setIssues] = useState(null);
   const [category, setCategory] = useState("All");
   const [status, setStatus] = useState("All");
-  const [department, setDepartment] = useState("All");
   const [priority, setPriority] = useState("All");
-  const [mode, setMode] = useState("cluster");
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
-
+  const [mode, setMode] = useState("pins");
+  const [selectedId, setSelectedId] = useState(null);
+  const [isPartial, setIsPartial] = useState(false);
+  const mapBox = useRef(null);
   const isAdmin = user?.role === "municipal";
+  const title = t(isAdmin ? "nav.heatmap" : "nav.publicMap");
+  useDocumentTitle(title);
 
-  useEffect(() => {
-    setError("");
-    getPublicIssues({ category, status, department, priority })
-      .then(setIssues)
-      .catch((err) => {
-        setError(err.message);
-        setIssues([]);
-      });
-  }, [category, status, department, priority]);
+  const filterKey = isPartial ? JSON.stringify({ category, status, priority }) : "";
+  const fetchIssues = useCallback(async () => {
+    const list = await getPublicIssues(filterKey ? JSON.parse(filterKey) : {});
+    if (list.length >= SERVER_LIMIT) setIsPartial(true);
+    return list;
+  }, [filterKey]);
+  const { issues, error, refresh, replace } = useIssues(fetchIssues);
+  const isSlow = useIsSlow(!issues && !error);
+
+  const shown = useMemo(
+    () =>
+      (issues || []).filter(
+        (issue) =>
+          (category === "All" || issue.category === category) &&
+          (status === "All" || issue.status === status) &&
+          (priority === "All" || issue.priority === priority)
+      ),
+    [issues, category, status, priority]
+  );
+  const selected = shown.find((issue) => issue.id === selectedId) || null;
+
+  function selectFromList(id) {
+    setSelectedId(id);
+    // On a phone the map is above the list, so bring it back into view.
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      mapBox.current.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
+  }
 
   async function handleUpvote(id) {
     if (!user) {
       navigate("/login");
       return;
     }
-    try {
-      const updated = await toggleUpvote(id, user.id);
-      setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-      if (selected?.id === id) setSelected(updated);
-    } catch (err) {
-      setError(err.message);
-    }
+    replace(await toggleUpvote(id, user.id));
   }
 
-  const breadcrumbs = user
-    ? [{ label: "Dashboard", to: getRoleHome(user.role) }, { label: "Public Issue Map" }]
-    : [{ label: "Home", to: "/login" }, { label: "Public Issue Map" }];
-
   return (
-    <AppShell
-      title="Public Issue Map"
-      subtitle={
-        isAdmin
-          ? "Clustered geographic view and priority heatmap across Ranchi"
-          : "Explore reported civic issues across Ranchi and upvote to prioritize resolution"
-      }
-      breadcrumbs={breadcrumbs}
-      fullWidth
-    >
-      {error && <div className="error-banner" role="alert">{error}</div>}
-      <div className="panel" style={{ padding: 16 }}>
-        <div className="filters-row" style={{ marginBottom: 12 }}>
-          <label htmlFor="map-cat" className="sr-only">Category</label>
-          <select id="map-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="All">All Categories</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <label htmlFor="map-dept" className="sr-only">Department</label>
-          <select id="map-dept" value={department} onChange={(e) => setDepartment(e.target.value)}>
-            <option value="All">All Departments</option>
-            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <label htmlFor="map-status" className="sr-only">Status</label>
-          <select id="map-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="All">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Resolved">Resolved</option>
-          </select>
-          <label htmlFor="map-priority" className="sr-only">Priority</label>
-          <select id="map-priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
-            <option value="All">All Priorities</option>
-            <option value="Critical">Critical</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
+    <div className="map-page">
+      <section className="map-page__panel" aria-labelledby="map-title">
+        <header>
+          <h1 id="map-title">{title}</h1>
+          <p className="muted" role="status">
+            {issues ? t("map.count", { count: shown.length }) : error ? "" : t("map.loading")}
+          </p>
+        </header>
 
-          <div className="pill-group" role="group" aria-label="Map view mode" style={{ marginLeft: "auto" }}>
-            <button
-              type="button"
-              className={`pill-btn ${mode === "cluster" ? "active" : ""}`}
-              aria-pressed={mode === "cluster"}
-              onClick={() => setMode("cluster")}
-            >
-              Clusters
-            </button>
-            {isAdmin && (
+        <div className="map-page__filters">
+          <div className="kinds" role="group" aria-label={t("map.kind")}>
+            {CATEGORIES.map((name) => (
               <button
+                key={name}
                 type="button"
-                className={`pill-btn ${mode === "heat" ? "active" : ""}`}
-                aria-pressed={mode === "heat"}
-                onClick={() => setMode("heat")}
+                aria-pressed={category === name}
+                onClick={() => setCategory(category === name ? "All" : name)}
               >
-                Heatmap
+                <CategoryIcon category={name} size={18} />
+                {t(`category.${getCategory(name).slug}`)}
               </button>
-            )}
+            ))}
+          </div>
+          <div className="map-page__selects">
+            <label className="sr-only" htmlFor="map-status">
+              {t("issue.status")}
+            </label>
+            <select id="map-status" className="select" value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="All">{t("map.anyStatus")}</option>
+              {STATUSES.map((name) => (
+                <option key={name} value={name}>
+                  {t(`status.${name}`)}
+                </option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="map-priority">
+              {t("issue.urgency")}
+            </label>
+            <select id="map-priority" className="select" value={priority} onChange={(event) => setPriority(event.target.value)}>
+              <option value="All">{t("map.anyUrgency")}</option>
+              {PRIORITIES.map((name) => (
+                <option key={name} value={name}>
+                  {t(`priority.${name}`)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        {!issues ? (
-          <Loading label="Loading Ranchi issue map..." />
-        ) : (
-          <div className="map-box" style={{ height: "70vh", minHeight: 500 }}>
-            <MapContainer center={RANCHI_CENTER} zoom={12} style={{ height: "100%", width: "100%" }}>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              {mode === "heat" ? (
-                <HeatLayer issues={issues} />
-              ) : (
-                <ClusterLayer issues={issues} onSelect={setSelected} />
-              )}
-            </MapContainer>
+        {error && <LoadError message={error} onRetry={refresh} />}
+        {issues && shown.length === 0 && (
+          <div className="map-page__none">
+            <p>{t("map.none")}</p>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setCategory("All");
+                setStatus("All");
+                setPriority("All");
+              }}
+            >
+              {t("map.clear")}
+            </button>
           </div>
         )}
 
-        <div className="map-legend" aria-label="Map marker legend">
-          <span><i style={{ background: "#7F1D1D" }} /> Critical</span>
-          <span><i style={{ background: "#B91C1C" }} /> High</span>
-          <span><i style={{ background: "#B45309" }} /> Medium / Pending</span>
-          <span><i style={{ background: "#1D4ED8" }} /> In Progress</span>
-          <span><i style={{ background: "#15803D" }} /> Resolved</span>
-          <span className="muted-sm" style={{ marginLeft: "auto" }}>
-            Showing {issues ? issues.length : 0} public reports
-          </span>
-        </div>
+        <ul className="map-list">
+          {shown.map((issue) => (
+            <li key={issue.id}>
+              <button type="button" aria-pressed={issue.id === selectedId} onClick={() => selectFromList(issue.id)}>
+                <span className="map-list__icon" style={{ background: urgencyColor(issue) }}>
+                  <CategoryIcon category={issue.category} size={18} />
+                </span>
+                <span className="map-list__text">
+                  <strong>{issue.title}</strong>
+                  <span>{getAddress(issue)}</span>
+                  <span className="map-list__meta">
+                    <StatusBadge status={issue.status} />
+                    {getVotes(issue) > 0 && <span>{t("map.votes", { count: getVotes(issue) })}</span>}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="map map-page__map" ref={mapBox} role="region" aria-label={t("map.regionLabel")}>
+        <MapContainer center={RANCHI_CENTER} zoom={12} zoomControl>
+          <TileLayer {...TILES} />
+          {mode === "heat" ? <Heat issues={shown} /> : <Pins issues={shown} selected={selected?.id} onSelect={setSelectedId} />}
+        </MapContainer>
+
+        {isAdmin && (
+          <div className="map-page__mode">
+            <FilterTabs
+              label={t("map.view")}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "pins", label: t("map.pins") },
+                { value: "heat", label: t("map.heat") },
+              ]}
+            />
+          </div>
+        )}
+
+        <AnimatePresence>
+          {isSlow && (
+            <m.div key="slow" className="map-page__slow" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <Roller />
+              <p>
+                <strong>{t("loading.wakingTitle")}</strong> {t("map.waking")}
+              </p>
+            </m.div>
+          )}
+          {selected && (
+            <SelectedCard key={selected.id} issue={selected} user={user} onUpvote={handleUpvote} onClose={() => setSelectedId(null)} />
+          )}
+        </AnimatePresence>
+        <Legend mode={mode} />
       </div>
-
-      {selected && (
-        <section className="panel" aria-label="Selected issue details">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-            <div>
-              <h2 style={{ margin: "0 0 6px", fontSize: "1.15rem" }}>{selected.title}</h2>
-              <div className="badge-row" style={{ marginBottom: 8 }}>
-                <StatusBadge status={selected.status} />
-                <PriorityBadge priority={selected.priority} />
-                <span className="badge badge-neutral">{selected.id}</span>
-                <span className="badge badge-neutral">{selected.department}</span>
-              </div>
-              <p style={{ fontSize: "0.95rem", margin: "6px 0" }}>{selected.description}</p>
-              <div className="muted-sm">
-                Location: {typeof selected.location === "string" ? selected.location : selected.location?.address || selected.locationText}
-              </div>
-            </div>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelected(null)} aria-label="Close selected issue panel">
-              ✕
-            </button>
-          </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ width: "auto" }}
-              onClick={() => handleUpvote(selected.id)}
-            >
-              ▲ {user ? "Upvote Issue" : "Sign in to Upvote"} ({selected.upvoteCount ?? selected.upvotes?.length ?? 0})
-            </button>
-            <span className="muted-sm">Upvotes boost issue priority for faster resolution.</span>
-          </div>
-        </section>
-      )}
-
-      {issues && issues.length === 0 && <EmptyState icon="□" text="No public issues match these filters." />}
-    </AppShell>
+    </div>
   );
 }

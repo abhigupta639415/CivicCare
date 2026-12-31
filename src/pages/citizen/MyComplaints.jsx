@@ -1,98 +1,83 @@
-import { useEffect, useState } from "react";
-import DashboardLayout from "../../components/DashboardLayout";
+import { useCallback, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useAuth } from "../../context/AuthContext";
 import { confirmResolution, getIssues, toggleUpvote } from "../../api";
-import { IssueCard, Loading, EmptyState } from "../../components/IssueCard";
-import IssueDetailModal from "../../components/IssueDetailModal";
+import useIssues from "../../hooks/useIssues";
+import useSelectedIssue from "../../hooks/useSelectedIssue";
+import { countByStatus } from "../../utils/journey";
+import FilterTabs from "../../components/FilterTabs";
+import IssueCard from "../../components/IssueCard";
+import IssueSheet from "../../components/IssueSheet";
+import Page from "../../components/Page";
+import { EmptyState, LoadError, Loading } from "../../components/States";
+
+const fetchMine = () => getIssues({ reporterId: "me" });
 
 export default function MyComplaints() {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [issues, setIssues] = useState(null);
+  const { issues, error, refresh, replace } = useIssues(fetchMine);
+  const { selected, open, close } = useSelectedIssue(issues);
   const [filter, setFilter] = useState("All");
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
 
-  async function refresh() {
-    setError("");
-    try {
-      const list = await getIssues({ reporterId: "me" });
-      setIssues(list);
-      if (selected) {
-        const updated = list.find((i) => i.id === selected.id);
-        setSelected(updated || null);
-      }
-    } catch (err) {
-      setError(err.message);
-      setIssues([]);
-    }
-  }
+  const handleUpvote = useCallback(async (id) => replace(await toggleUpvote(id, user.id)), [replace, user.id]);
+  const handleConfirm = async (id, answer) => replace(await confirmResolution(id, answer));
 
-  useEffect(() => {
-    refresh();
-  }, [user.id]);
-
-  async function handleConfirm(id, payload) {
-    const updated = await confirmResolution(id, payload);
-    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-    setSelected(updated);
-  }
-
-  async function handleUpvote(id) {
-    const updated = await toggleUpvote(id, user.id);
-    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-    if (selected?.id === id) setSelected(updated);
-  }
-
-  const filtered = issues ? issues.filter((i) => filter === "All" || i.status === filter) : [];
+  const counts = countByStatus(issues || []);
+  const shown = (issues || []).filter((issue) => filter === "All" || issue.status === filter);
 
   return (
-    <DashboardLayout title="My Complaints" subtitle="All issues you've reported, with live status and resolution proof">
-      {error && <div className="error-banner" role="alert">{error}</div>}
-      {!issues ? (
-        <Loading />
-      ) : (
+    <Page title={t("nav.myComplaints")} subtitle={t("mine.subtitle")}>
+      {error && <LoadError message={error} onRetry={refresh} />}
+      {!issues && !error && <Loading />}
+      {issues?.length === 0 && (
+        <EmptyState title={t("home.emptyTitle")} text={t("home.emptyText")}>
+          <Link to="/citizen/report" className="btn btn-signal">
+            {t("nav.reportIssue")}
+          </Link>
+        </EmptyState>
+      )}
+      {issues?.length > 0 && (
         <>
-          <div className="filters-row" role="group" aria-label="Filter complaints by status">
-            {["All", "Pending", "In Progress", "Resolved"].map((s) => (
-              <button
-                type="button"
-                key={s}
-                className={`filter-pill ${filter === s ? "active" : ""}`}
-                aria-pressed={filter === s}
-                onClick={() => setFilter(s)}
-              >
-                {s}
-              </button>
-            ))}
+          <div style={{ marginBottom: "1.25rem" }}>
+            <FilterTabs
+              label={t("mine.filter")}
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "All", label: t("common.all"), count: counts.total },
+                { value: "Pending", label: t("status.Pending"), count: counts.pending },
+                { value: "In Progress", label: t("status.In Progress"), count: counts.inProgress },
+                { value: "Resolved", label: t("status.Resolved"), count: counts.resolved },
+              ]}
+            />
           </div>
-
-          {filtered.length === 0 ? (
-            <EmptyState text="No complaints match this filter." />
-          ) : (
-            <div className="issue-grid">
-              {filtered.map((issue) => (
-                <IssueCard
+          <ul className="cards">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {shown.map((issue) => (
+                <m.li
                   key={issue.id}
-                  issue={issue}
-                  currentUserId={user.id}
-                  onUpvote={handleUpvote}
-                  onClick={() => setSelected(issue)}
-                />
+                  layout
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
+                >
+                  <IssueCard issue={issue} currentUserId={user.id} onOpen={open} onUpvote={handleUpvote} />
+                </m.li>
               ))}
-            </div>
-          )}
+            </AnimatePresence>
+          </ul>
+          {shown.length === 0 && <EmptyState title={t("mine.noneTitle", { status: t(`status.${filter}`) })} text={t("mine.noneText")} />}
         </>
       )}
-
-      {selected && (
-        <IssueDetailModal
-          issue={selected}
-          currentUser={user}
-          onClose={() => setSelected(null)}
-          onConfirm={handleConfirm}
-          onUpvote={handleUpvote}
-        />
-      )}
-    </DashboardLayout>
+      <AnimatePresence>
+        {selected && (
+          <IssueSheet key={selected.id} issue={selected} currentUser={user} onClose={close} onConfirm={handleConfirm} onUpvote={handleUpvote} />
+        )}
+      </AnimatePresence>
+    </Page>
   );
 }

@@ -16,7 +16,18 @@ CivicCare connects citizens, municipal administrators, electricians, and field w
 3. **Auto-Routing:** Issues are mapped to the responsible department/role (Electrical → Electrician; Roads/Sanitation/Water/Drainage → Field Worker) and Ranchi ward/zone. Admins can manually reassign anytime.
 4. **Resolution Proof & Accountability:** Staff must attach an **after photo** to mark an issue Resolved. Citizens inspect side-by-side **Before / After** evidence, then **Confirm & Rate (1–5 stars)** or **Reopen** with a reason. Full `who / what / when` activity timelines are visible to every role.
 5. **Differentiators:** Duplicate detection (~50m + category + text similarity) with one-click upvote, admin duplicate merging, priority-boosting upvotes, **Public Issue Map** with marker clustering, **Admin Heatmap**, **Department Leaderboard**, **SLA overdue alerts**, and spam control (per-user rate limits + admin hide/restore).
-6. **Inclusion & Reliability:** **English / Hindi** (`react-i18next`), **PWA** (manifest + service worker), **offline report queue** with automatic sync, responsive mobile drawer, keyboard-accessible dialogs, skeletons, and error boundary.
+6. **Inclusion & Reliability:** the whole app in **English and Hindi** (`react-i18next`), **PWA** (manifest + service worker), **offline report queue** with automatic sync, a tab bar on phones, keyboard-accessible dialogs, high contrast, three text sizes, and reduced motion.
+
+---
+
+## Design
+
+- **The street, cut open.** The first page is a Ranchi street in cross-section with five things broken. Each pin reports one, and it is sent on and fixed in front of you. In dark mode the same street is at night.
+- **Milestones.** Figures and progress stand along a road as Indian roadside milestones. A municipal truck shows how far a report has got: reported, assigned, fixed, confirmed.
+- **Before / After** is one picture with a handle to drag (or the arrow keys).
+- **Colours** (`src/styles/tokens.css`): neel (indigo) in limewash, rani pink only for reporting a problem, kerb-paint yellow only for things on the road. Green, orange and red only ever mean status, always with an icon and a word.
+- **Type:** Anek, one family drawn for both Latin and Devanagari.
+- **Motion** (`motion`): everything that moves by itself can be paused, and very little moves for people who ask their device for reduced motion.
 
 ---
 
@@ -39,22 +50,24 @@ flowchart LR
 
 ```
 civiccare/
-├── public/                 # manifest.json, sw.js, icon.svg
+├── public/                 # manifest.json, sw.js, icon.svg, samples/ (drawings for demo reports)
 ├── src/
 │   ├── api/                # index.js facade, client.js (real REST), mockApi.js (VITE_USE_MOCK=true)
-│   ├── components/         # DashboardLayout, IssueCard, IssueDetailModal, LocationPickerMap,
-│   │                       # VoiceInputButton, NotificationBell, LanguageSwitcher, Badges, ErrorBoundary
-│   ├── context/            # AuthContext (JWT + /auth/me hydration)
-│   ├── i18n/               # English & Hindi translations
+│   ├── components/         # AppShell, Header, IssueCard, IssueSheet, CompareSlider, Journey, Milestone,
+│   │   │                   # LocationPickerMap, PhotoPicker, VoiceInputButton, NotificationBell, …
+│   │   └── street/         # The animated street on the first page
+│   ├── context/            # AuthContext (JWT + /auth/me check in the background), ThemeContext
+│   ├── hooks/              # useIssues, useSelectedIssue (?issue= in the address), usePhotos
+│   ├── i18n/               # en.js, hi.js, info.js (about, help, privacy, …)
 │   ├── pages/
 │   │   ├── Login.jsx
 │   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
 │   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
-│   │   ├── municipal/      # MunicipalOverview (+ leaderboard), AllComplaints, AssignDepartments
-│   │   ├── electrician/    # ElectricianTasks, ElectricianCompleted, WorkerTasks
-│   │   └── fieldworker/    # FieldworkerTasks, FieldworkerCompleted
-│   ├── styles/global.css
-│   └── utils/              # roles.js, imageCompress.js, leafletIcons.js, offlineQueue.js
+│   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments
+│   │   └── worker/         # WorkerTasks, CompletedJobs (electricians and field workers)
+│   ├── styles/             # tokens.css (colours, type), base, layout, components, street, pages
+│   └── utils/              # journey.js (stages, deadlines), categories.js, leafletIcons.js, offlineQueue.js, …
+├── tests/                  # journey.test.js, i18n.test.js
 ├── server/
 │   ├── src/
 │   │   ├── config/         # env.js, db.js, constants.js (SLA, categories, Ranchi wards)
@@ -87,6 +100,7 @@ npm run dev                # Starts API on http://localhost:5000
 cp .env.example .env.local # Set VITE_API_URL=http://localhost:5000/api
 npm install
 npm run dev                # Starts Vite on http://localhost:5173
+npm test                   # Runs unit tests (report stages, deadlines, English/Hindi texts)
 ```
 
 > **Mock Mode (no backend required):** set `VITE_USE_MOCK=true` in `.env.local`.

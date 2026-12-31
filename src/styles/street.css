@@ -1,0 +1,231 @@
+/* The street on the first page. Each problem has a data attribute on .street:
+   broken, sent (reported and on its way) or fixed. */
+
+.street {
+  position: relative;
+}
+.street__stage {
+  position: relative;
+}
+.street__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.street__art [fill^="var(--"],
+.street__art stop,
+.street__art rect,
+.street__art path,
+.street__art circle {
+  transition: fill 0.7s ease, stop-color 0.7s ease;
+}
+
+.art-stars { opacity: var(--stars); transition: opacity 0.7s ease; }
+
+.art-canopy {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 7s ease-in-out infinite alternate;
+}
+.art-washing > * {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: flutter 3.4s ease-in-out infinite alternate;
+}
+.art-washing > :nth-child(2) { animation-delay: -1.1s; }
+.art-washing > :nth-child(3) { animation-delay: -2.2s; }
+.art-washing > :nth-child(4) { animation-delay: -0.6s; }
+
+@keyframes sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.9deg); } }
+@keyframes flutter { from { transform: skewX(-3deg); } to { transform: skewX(5deg); } }
+
+/* ---------- Streetlight ---------- */
+.art-cone { opacity: 0; transition: opacity 0.6s ease !important; }
+.art-bulb { fill: #6d797d; }
+[data-light="broken"] .art-bulb { animation: bulb-fail 5s linear infinite; }
+[data-light="broken"] .art-cone { animation: cone-fail 5s linear infinite; }
+[data-light="fixed"] .art-bulb { fill: #fff2c4; }
+[data-light="fixed"] .art-cone { opacity: var(--lamp-cone); animation: lamp-strike 0.7s ease-out; }
+
+/* One weak flicker every few seconds: enough to read as failing, far below any flashing limit. */
+@keyframes bulb-fail { 0%, 62%, 74%, 100% { fill: #6d797d; } 66%, 70% { fill: #f0dfa6; } }
+@keyframes cone-fail { 0%, 62%, 74%, 100% { opacity: 0; } 66%, 70% { opacity: calc(var(--lamp-cone) * 0.35); } }
+@keyframes lamp-strike { 0% { opacity: 0; } 45% { opacity: calc(var(--lamp-cone) * 1.5); } 100% { opacity: var(--lamp-cone); } }
+
+/* ---------- Garbage ---------- */
+.art-bag {
+  transform-box: fill-box;
+  transition: transform 0.6s cubic-bezier(0.5, -0.3, 0.7, 1), opacity 0.2s 0.45s, fill 0.7s ease !important;
+  transition-delay: calc(var(--i) * 90ms), calc(var(--i) * 90ms + 0.45s), 0s !important;
+}
+[data-garbage="fixed"] .art-bag {
+  transform: translate(var(--dx), var(--dy)) scale(0.4);
+  opacity: 0;
+}
+.art-lid {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transform: rotate(52deg);
+  transition: transform 0.4s var(--ease-settle);
+}
+[data-garbage="fixed"] .art-lid { transform: none; transition-delay: 0.95s; }
+.art-flies circle { animation: buzz 1.7s linear infinite; }
+.art-flies circle:nth-child(2) { animation-duration: 2.3s; animation-direction: reverse; }
+.art-flies circle:nth-child(3) { animation-duration: 2s; }
+.art-flies { transition: opacity 0.4s; }
+[data-garbage="fixed"] .art-flies { opacity: 0; }
+@keyframes buzz {
+  0% { transform: translate(0, 0); } 20% { transform: translate(9px, -7px); } 45% { transform: translate(-6px, -11px); }
+  70% { transform: translate(-11px, 3px); } 100% { transform: translate(0, 0); }
+}
+
+/* ---------- Pothole, and the auto that cannot get past it ---------- */
+.art-patch {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  transition: transform 0.25s ease-in !important;
+}
+.art-cracks { transition: opacity 0.3s; }
+[data-pothole="fixed"] .art-cracks { opacity: 0; }
+.art-patch-line { opacity: 0; transition: opacity 0.3s !important; }
+[data-pothole="fixed"] .art-patch { transform: none; animation: tamp 0.8s var(--ease-out); }
+[data-pothole="fixed"] .art-patch-line { opacity: 1; transition-delay: 0.6s !important; }
+@keyframes tamp { 0% { transform: scaleY(0); } 45% { transform: scaleY(1.16); } 65% { transform: scaleY(0.95); } 82% { transform: scaleY(1.04); } 100% { transform: scaleY(1); } }
+
+.art-auto {
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+  transition: transform 0.9s var(--ease-out);
+}
+[data-pothole="broken"] .art-auto { animation: stuck 1.5s ease-in-out infinite; }
+[data-pothole="fixed"] .art-auto {
+  transform: translateX(1900px);
+  transition: transform 3.4s cubic-bezier(0.55, 0, 0.75, 0.55) 0.7s;
+}
+[data-pothole="fixed"] .art-wheel { animation: roll 0.5s linear 0.7s 7; }
+@keyframes stuck { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(5px) rotate(1.4deg); } 45% { transform: translateX(6px) rotate(2deg); } 70% { transform: translateX(-3px) rotate(-0.8deg); } }
+@keyframes roll { to { transform: rotate(360deg); } }
+
+/* ---------- Water main ---------- */
+.art-drops circle {
+  opacity: 0;
+  animation: spray 1.1s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+@keyframes spray {
+  0% { transform: translate(0, 0); opacity: 0.95; }
+  55% { transform: translate(calc(var(--dx) * 0.7), var(--dy)); opacity: 0.9; }
+  100% { transform: translate(var(--dx), calc(var(--dy) * 0.4 + 34px)); opacity: 0; }
+}
+.art-stain { opacity: 0.42; transition: opacity 2s 0.6s !important; }
+.art-clamp { transform: translateY(-16px); opacity: 0; transition: transform 0.45s var(--ease-settle), opacity 0.2s; }
+[data-water="fixed"] .art-clamp { transform: none; opacity: 1; }
+[data-water="fixed"] .art-drops { opacity: 0; transition: opacity 0.35s 0.3s; }
+[data-water="fixed"] .art-stain { opacity: 0.1; }
+
+/* ---------- Drain ---------- */
+.art-level,
+.art-shaft-level {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 1.5s var(--ease-out) 0.35s, fill 0.7s ease !important;
+}
+[data-drain="fixed"] .art-level { transform: scaleY(0.3); }
+[data-drain="fixed"] .art-shaft-level { transform: scaleY(0); }
+.art-block { transition: transform 1.3s cubic-bezier(0.6, 0, 0.8, 0.5), opacity 0.4s 0.9s; }
+[data-drain="fixed"] .art-block { transform: translateX(260px); opacity: 0; }
+.art-flow { opacity: 0; transition: opacity 0.6s 1s !important; animation: flow 2.2s linear infinite; }
+[data-drain="fixed"] .art-flow { opacity: 1; }
+@keyframes flow { to { transform: translateX(80px); } }
+.art-cover {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  transform: translate(-22px, -3px) rotate(-14deg);
+  transition: transform 0.5s var(--ease-settle);
+}
+[data-drain="fixed"] .art-cover { transform: none; transition-delay: 1.2s; }
+.art-overflow { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.8s ease 0.3s, opacity 0.6s 0.5s !important; }
+[data-drain="fixed"] .art-overflow { transform: scaleY(0); opacity: 0; }
+
+/* Pausing stops everything that moves by itself. */
+.street[data-paused="true"] .street__art * { animation-play-state: paused !important; }
+
+/* ---------- Pins ---------- */
+.pin {
+  position: absolute;
+  width: 2.75rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -100%);
+  z-index: 2;
+}
+.pin__body {
+  position: absolute;
+  inset: 0 0 0.5rem;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: #d11a57;
+  color: #fff;
+  transform: rotate(-45deg);
+  transform-origin: 50% 62%;
+  box-shadow: -3px 3px 8px rgba(12, 18, 48, 0.35);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  animation: pin-drop 0.6s var(--ease-settle) backwards;
+  animation-delay: calc(0.5s + var(--i) * 0.13s);
+}
+.pin__body > svg { transform: rotate(45deg); }
+.pin[data-state="sent"] .pin__body { background: #ffc420; color: #241a00; animation: pin-hop 0.55s var(--ease-out); }
+.pin[data-state="fixed"] .pin__body { background: #1e8a4c; animation: pin-hop 0.45s var(--ease-out); }
+.pin:hover .pin__body { filter: brightness(1.08); }
+.pin:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 1rem; box-shadow: 0 0 0 8px #1d3fa8; }
+@keyframes pin-drop { from { transform: translateY(-70px) rotate(-45deg); opacity: 0; } }
+@keyframes pin-hop { 0% { transform: rotate(-45deg); } 40% { transform: translateY(-14px) rotate(-45deg) scale(1.08); } 100% { transform: rotate(-45deg); } }
+
+/* ---------- Caption ---------- */
+.street__caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+.street__story { flex: 1; min-width: 0; }
+.street__title { margin: 0; font-weight: 650; line-height: 1.3; }
+.street__steps {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-14);
+  color: var(--text-muted);
+}
+.street__steps li { position: relative; padding-left: 1.125rem; transition: color 0.3s; }
+.street__steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 0.625rem;
+  height: 0.75rem;
+  border-radius: 50% 50% 2px 2px / 45% 45% 2px 2px;
+  background: var(--border-strong);
+  opacity: 0.55;
+  transition: background-color 0.3s, opacity 0.3s;
+}
+.street__steps li[data-done="true"] { color: var(--text); }
+.street__steps li[data-done="true"]::before { background: var(--paint); opacity: 1; }
+.street__steps li:last-child[data-done="true"]::before { background: var(--success); }

@@ -1,108 +1,70 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Square } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Mic } from "lucide-react";
 
 const SpeechRecognition =
-  typeof window !== "undefined"
-    ? window.SpeechRecognition || window.webkitSpeechRecognition
-    : null;
+  typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
+/** Speak instead of typing. Listens in the language of the page, or the other one if asked to. */
 export default function VoiceInputButton({ onTranscript, disabled = false }) {
-  const [lang, setLang] = useState("en-IN");
-  const [listening, setListening] = useState(false);
+  const { t, i18n } = useTranslation();
+  const [language, setLanguage] = useState(i18n.language === "hi" ? "hi-IN" : "en-IN");
+  const [isListening, setIsListening] = useState(false);
   const [notice, setNotice] = useState("");
-  const recRef = useRef(null);
+  const recognition = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      if (recRef.current) {
-        try {
-          recRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, []);
+  useEffect(() => () => recognition.current?.abort(), []);
 
-  if (!SpeechRecognition) {
-    return (
-      <span className="muted-sm" role="status">
-        Voice input is not supported in this browser — type your description instead.
-      </span>
-    );
-  }
+  if (!SpeechRecognition) return <p className="field__hint">{t("voice.unsupported")}</p>;
 
-  function toggleListen() {
+  function toggle() {
     setNotice("");
-    if (listening && recRef.current) {
-      recRef.current.stop();
-      setListening(false);
+    if (isListening) {
+      recognition.current?.stop();
       return;
     }
-
-    const rec = new SpeechRecognition();
-    rec.lang = lang;
-    rec.continuous = false;
-    rec.interimResults = false;
-
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
-    rec.onerror = (e) => {
-      setListening(false);
-      setNotice(
-        e.error === "not-allowed"
-          ? "Microphone permission denied. Please allow mic access."
-          : "Could not capture voice note. Please try again."
-      );
+    const session = new SpeechRecognition();
+    session.lang = language;
+    session.onstart = () => setIsListening(true);
+    session.onend = () => setIsListening(false);
+    session.onerror = (event) => {
+      setIsListening(false);
+      if (event.error !== "aborted") setNotice(t(event.error === "not-allowed" ? "voice.denied" : "voice.failed"));
     };
-    rec.onresult = (event) => {
-      const transcript = Array.from(event.results)
-        .map((r) => r[0]?.transcript || "")
-        .join(" ")
-        .trim();
-      if (transcript) onTranscript(transcript, lang);
+    session.onresult = (event) => {
+      const text = [...event.results].map((result) => result[0]?.transcript || "").join(" ").trim();
+      if (text) onTranscript(text);
     };
-
-    recRef.current = rec;
+    recognition.current = session;
     try {
-      rec.start();
+      session.start();
     } catch {
-      setListening(false);
-      setNotice("Voice recognition could not start.");
+      setNotice(t("voice.failed"));
     }
   }
 
   return (
-    <div className="voice-controls">
-      <select
-        aria-label="Voice input language"
-        value={lang}
-        onChange={(e) => setLang(e.target.value)}
-        className="voice-lang-select"
-        disabled={listening || disabled}
-      >
-        <option value="en-IN">English (IN)</option>
-        <option value="hi-IN">हिन्दी (Hindi)</option>
-      </select>
-      <button
-        type="button"
-        className={`btn btn-sm ${listening ? "btn-danger" : "btn-outline"}`}
-        onClick={toggleListen}
-        disabled={disabled}
-      >
-        {listening ? (
-          <>
-            <Square size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Stop Recording</span>
-          </>
+    <div className="voice">
+      <button type="button" className="btn btn-outline btn-sm voice__btn" data-listening={isListening} onClick={toggle} disabled={disabled}>
+        {isListening ? (
+          <span className="voice__bars" aria-hidden="true">
+            <i /> <i /> <i /> <i />
+          </span>
         ) : (
-          <>
-            <Mic size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Voice Note</span>
-          </>
+          <Mic size={17} strokeWidth={2} aria-hidden="true" />
         )}
+        {t(isListening ? "voice.stop" : "voice.start")}
       </button>
-      {notice && <span className="muted-sm">{notice}</span>}
+      <label className="sr-only" htmlFor="voice-language">
+        {t("voice.language")}
+      </label>
+      <select id="voice-language" className="select voice__language" value={language} disabled={isListening || disabled} onChange={(event) => setLanguage(event.target.value)}>
+        <option value="hi-IN">हिन्दी</option>
+        <option value="en-IN">English</option>
+      </select>
+      <span role="status" className="field__error">
+        {notice}
+      </span>
     </div>
   );
 }

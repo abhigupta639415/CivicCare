@@ -1,482 +1,446 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import DashboardLayout from "../../components/DashboardLayout";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { AlertCircle, Check, CopyCheck, Sparkles, WifiOff } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import {
-  CATEGORIES,
-  USE_MOCK,
-  checkDuplicates,
-  classifyPreview,
-  createIssue,
-  toggleUpvote,
-  uploadImages,
-} from "../../api";
+import { CATEGORIES, checkDuplicates, classifyPreview, createIssue, toggleUpvote } from "../../api";
+import CategoryIcon from "../../components/CategoryIcon";
+import Journey from "../../components/Journey";
 import LocationPickerMap from "../../components/LocationPickerMap";
+import Milestone from "../../components/Milestone";
+import Page from "../../components/Page";
+import PhotoPicker from "../../components/PhotoPicker";
 import VoiceInputButton from "../../components/VoiceInputButton";
 import { PriorityBadge } from "../../components/Badges";
-import { compressImage, fileToDataUrl } from "../../utils/imageCompress";
+import { useIsSlow } from "../../components/States";
+import { useToast } from "../../components/Toast";
+import usePhotos from "../../hooks/usePhotos";
+import { SLA_HOURS } from "../../utils/journey";
+import { URGENCY_VAR, getCategory } from "../../utils/categories";
 import { enqueueReport } from "../../utils/offlineQueue";
 import { RANCHI_CENTER } from "../../utils/leafletIcons";
 
-const MAX_IMAGES = 3;
+const EMPTY = {
+  title: "",
+  category: "",
+  description: "",
+  address: "",
+  ward: "",
+  zone: "",
+  lat: RANCHI_CENTER[0],
+  lng: RANCHI_CENTER[1],
+  voiceNoteText: "",
+};
+
+/** Calls `ask` once the typing has stopped, and drops answers that arrive too late. */
+function useDebounced(ask, key, delay, isOn) {
+  const [answer, setAnswer] = useState(null);
+  useEffect(() => {
+    if (!isOn) {
+      setAnswer(null);
+      return undefined;
+    }
+    let isCurrent = true;
+    const timer = setTimeout(() => {
+      ask()
+        .then((result) => isCurrent && setAnswer(result))
+        .catch(() => {}); // Only a preview: the server decides again when the report is sent
+    }, delay);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+    // `key` holds everything `ask` reads
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, delay, isOn]);
+  return answer;
+}
+
+function Step({ number, title, isDone, children }) {
+  return (
+    <section className="step" data-done={isDone} aria-label={title}>
+      <div className="step__mark" aria-hidden="true">
+        <Milestone size="sm" color={isDone ? "var(--pin-fixed)" : "var(--paint)"} icon={isDone ? Check : undefined} value={number} />
+      </div>
+      <div className="step__body">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** What the city will read, filled in while the citizen writes. */
+function Slip({ form, prediction, category }) {
+  const { t } = useTranslation();
+  const hours = prediction ? SLA_HOURS[prediction.priority] : null;
+  return (
+    <div className="slip" aria-live="polite">
+      <div className="slip__head">
+        <h2>{t("report.slipTitle")}</h2>
+        <Milestone
+          color={prediction ? URGENCY_VAR[prediction.priority] : "var(--stone-edge)"}
+          value={hours ?? "?"}
+          unit={t("report.hoursToFix")}
+        />
+      </div>
+      <dl>
+        <div>
+          <dt>{t("report.slipWhat")}</dt>
+          <dd data-empty={!form.title.trim()}>{form.title.trim() || t("report.slipEmpty")}</dd>
+        </div>
+        <div>
+          <dt>{t("report.slipWhere")}</dt>
+          <dd data-empty={!form.address.trim()}>{form.address.trim() || t("report.slipEmpty")}</dd>
+        </div>
+        <div>
+          <dt>{t("report.slipTo")}</dt>
+          <dd data-empty={!category}>
+            {category ? t(`department.${prediction?.department || getCategory(category).department}`) : t("report.slipEmpty")}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("issue.urgency")}</dt>
+          <dd data-empty={!prediction}>{prediction ? <PriorityBadge priority={prediction.priority} /> : t("report.slipUrgency")}</dd>
+        </div>
+      </dl>
+      {prediction?.reason && (
+        <p className="slip__reason">
+          <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+          {prediction.reason}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Duplicates({ items, onUpvote, onIgnore }) {
+  const { t } = useTranslation();
+  return (
+    <m.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      style={{ overflow: "hidden" }}
+    >
+      <div className="dupes" role="region" aria-label={t("dupes.title")}>
+        <h2>
+          <CopyCheck size={20} strokeWidth={2} aria-hidden="true" />
+          {t("dupes.title")}
+        </h2>
+        <p>{t("dupes.text")}</p>
+        <ul>
+          {items.map(({ issue, distanceMeters }) => (
+            <li key={issue.id}>
+              <span>
+                <strong>{issue.title}</strong>
+                <span className="muted small">{t("dupes.away", { count: distanceMeters, status: t(`status.${issue.status}`) })}</span>
+              </span>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => onUpvote(issue.id)}>
+                {t("dupes.upvote")}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="link-btn" onClick={onIgnore}>
+          {t("dupes.ignore")}
+        </button>
+      </div>
+    </m.div>
+  );
+}
+
+function Sent({ issue, onAgain }) {
+  const { t } = useTranslation();
+  return (
+    <Page takesOver title={t("report.sentTitle")} subtitle={t("report.sentText", { id: issue.id, department: t(`department.${issue.department}`, issue.department) })}>
+      <div className="panel panel--pad sent">
+        <Journey issue={issue} />
+        <p className="sent__due">
+          <PriorityBadge priority={issue.priority} /> {t("report.sentDue", { count: SLA_HOURS[issue.priority] || SLA_HOURS.Medium })}
+        </p>
+        <div className="box__row">
+          <Link to={`/citizen/complaints?issue=${encodeURIComponent(issue.id)}`} className="btn btn-primary">
+            {t("report.follow")}
+          </Link>
+          <button type="button" className="btn btn-outline" onClick={onAgain}>
+            {t("report.another")}
+          </button>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function Saved({ onAgain }) {
+  const { t } = useTranslation();
+  return (
+    <Page takesOver title={t("report.savedTitle")} subtitle={t("report.savedText")}>
+      <div className="panel panel--pad sent">
+        <WifiOff size={44} strokeWidth={1.6} aria-hidden="true" />
+        <div className="box__row">
+          <Link to="/citizen/complaints" className="btn btn-primary">
+            {t("nav.myComplaints")}
+          </Link>
+          <button type="button" className="btn btn-outline" onClick={onAgain}>
+            {t("report.another")}
+          </button>
+        </div>
+      </div>
+    </Page>
+  );
+}
 
 export default function ReportIssue() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
+  const { photos, add, remove, clear, upload, isFull } = usePhotos();
 
-  const [form, setForm] = useState({
-    title: "",
-    category: CATEGORIES[0],
-    description: "",
-    address: "",
-    ward: "",
-    zone: "",
-    lat: RANCHI_CENTER[0],
-    lng: RANCHI_CENTER[1],
-    voiceNoteText: "",
-  });
+  const [form, setForm] = useState(EMPTY);
+  const [isIgnoringDupes, setIsIgnoringDupes] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [failure, setFailure] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sent, setSent] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const isSlow = useIsSlow(isSending);
 
-  const [photos, setPhotos] = useState([]); // { file, preview }
-  const [prediction, setPrediction] = useState(null);
-  const [duplicates, setDuplicates] = useState([]);
-  const [ignoreDupes, setIgnoreDupes] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(null);
-  const [queuedNotice, setQueuedNotice] = useState(false);
-  const [error, setError] = useState("");
+  const update = (changes) => {
+    setForm((now) => ({ ...now, ...changes }));
+    setErrors((now) => {
+      const left = { ...now };
+      Object.keys(changes).forEach((key) => delete left[key]);
+      return left;
+    });
+  };
 
-  function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
+  const text = { title: form.title, description: form.description, category: form.category };
+  const textKey = JSON.stringify(text);
+  const hasText = `${form.title} ${form.description}`.trim().length >= 6;
+  const prediction = useDebounced(() => classifyPreview(text), textKey, 450, hasText);
+
+  // What the citizen picked wins; until then, the kind the text points to.
+  const category = form.category || (prediction && prediction.category !== "Other" ? prediction.category : "");
+  const place = JSON.stringify([category, form.lat, form.lng]);
+  const duplicates = useDebounced(
+    () => checkDuplicates({ ...text, category, lat: form.lat, lng: form.lng }),
+    textKey + place,
+    700,
+    form.title.trim().length >= 5 && Boolean(category) && !isIgnoringDupes
+  );
+
+  const done = useMemo(
+    () => ({
+      what: form.title.trim().length >= 4 && form.description.trim().length >= 8 && Boolean(category),
+      where: Boolean(form.address.trim()),
+      photo: photos.length > 0,
+    }),
+    [form, category, photos.length]
+  );
+
+  function findErrors() {
+    const found = {};
+    if (!category) found.category = t("report.categoryError");
+    if (form.title.trim().length < 4) found.title = t("report.titleError");
+    if (form.description.trim().length < 8) found.description = t("report.descriptionError");
+    if (!form.address.trim()) found.address = t("report.addressError");
+    return found;
   }
 
-  // Live server-side/rule-based classification preview (debounced)
-  useEffect(() => {
-    const combined = `${form.title} ${form.description}`.trim();
-    if (combined.length < 6) {
-      setPrediction(null);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      try {
-        const res = await classifyPreview({
-          title: form.title,
-          description: form.description,
-          category: form.category,
-        });
-        setPrediction(res);
-      } catch {
-        // Silent — server will still classify on submit
-      }
-    }, 450);
-    return () => clearTimeout(timer);
-  }, [form.title, form.description, form.category]);
-
-  // Pre-submit duplicate check when user has typed details & location
-  useEffect(() => {
-    if (form.title.trim().length < 5 || ignoreDupes) return;
-    const timer = setTimeout(async () => {
-      try {
-        const res = await checkDuplicates({
-          category: prediction?.category || form.category,
-          lat: form.lat,
-          lng: form.lng,
-          title: form.title,
-          description: form.description,
-        });
-        setDuplicates(res || []);
-      } catch {
-        // ignore offline errors
-      }
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [form.title, form.description, form.category, form.lat, form.lng, prediction?.category, ignoreDupes]);
-
-  async function handleFiles(e) {
-    const selected = Array.from(e.target.files || []);
-    if (!selected.length) return;
-    setError("");
-
-    const remaining = MAX_IMAGES - photos.length;
-    if (remaining <= 0) {
-      setError(`You can attach up to ${MAX_IMAGES} photos.`);
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setFailure("");
+    const found = findErrors();
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      document.getElementById(`issue-${first}`)?.focus();
       return;
     }
 
-    const picked = selected.slice(0, remaining);
-    const processed = await Promise.all(
-      picked.map(async (file) => {
-        const compressed = await compressImage(file);
-        const preview = await fileToDataUrl(compressed);
-        return { file: compressed, preview };
-      })
-    );
-    setPhotos((prev) => [...prev, ...processed]);
-    e.target.value = "";
-  }
+    const report = {
+      title: form.title.trim(),
+      category,
+      description: form.description.trim(),
+      voiceNoteText: form.voiceNoteText,
+      images: photos.map((photo) => photo.preview),
+      location: { lat: form.lat, lng: form.lng, address: form.address.trim(), ward: form.ward, zone: form.zone },
+      reportedBy: user.name,
+      reporterId: user.id,
+    };
+    const saveForLater = () => {
+      enqueueReport(report);
+      setIsSaved(true);
+    };
 
-  function removePhoto(idx) {
-    setPhotos((prev) => prev.filter((_, i) => i !== idx));
-  }
-
-  function handleVoiceTranscript(text) {
-    setForm((f) => ({
-      ...f,
-      description: f.description ? `${f.description} ${text}` : text,
-      voiceNoteText: f.voiceNoteText ? `${f.voiceNoteText} ${text}` : text,
-    }));
-  }
-
-  function handleLocationChange(loc) {
-    setForm((f) => ({
-      ...f,
-      lat: loc.lat ?? f.lat,
-      lng: loc.lng ?? f.lng,
-      address: loc.address !== undefined ? loc.address : f.address,
-      ward: loc.ward !== undefined ? loc.ward : f.ward,
-      zone: loc.zone !== undefined ? loc.zone : f.zone,
-    }));
-  }
-
-  async function handleUpvoteExisting(issueId) {
+    if (!navigator.onLine) {
+      saveForLater();
+      return;
+    }
+    setIsSending(true);
     try {
-      await toggleUpvote(issueId, user.id);
+      const images = await upload();
+      setSent(await createIssue({ ...report, images, priority: prediction?.priority }));
+    } catch (err) {
+      if (err.isNetworkError) saveForLater();
+      else setFailure(err.message);
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  async function handleUpvoteExisting(id) {
+    try {
+      await toggleUpvote(id, user.id);
+      toast(t("dupes.done"));
       navigate("/citizen/map");
     } catch (err) {
-      setError(err.message);
+      toast(err.message, "error");
     }
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-
-    if (!form.address.trim()) {
-      setError("Please select a pin on the map or enter a street address / landmark.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      let imageUrls = [];
-      if (photos.length > 0) {
-        if (!navigator.onLine) {
-          imageUrls = photos.map((p) => p.preview);
-        } else if (USE_MOCK) {
-          imageUrls = photos.map((p) => p.preview);
-        } else {
-          imageUrls = await uploadImages(photos.map((p) => p.file));
-        }
-      }
-
-      const payload = {
-        title: form.title.trim(),
-        category: prediction?.category || form.category,
-        description: form.description.trim(),
-        voiceNoteText: form.voiceNoteText,
-        images: imageUrls,
-        location: {
-          lat: form.lat,
-          lng: form.lng,
-          address: form.address.trim(),
-          ward: form.ward,
-          zone: form.zone,
-        },
-        reportedBy: user.name,
-        reporterId: user.id,
-      };
-
-      if (!navigator.onLine) {
-        enqueueReport(payload);
-        setQueuedNotice(true);
-        return;
-      }
-
-      const issue = await createIssue(payload);
-      setSuccess(issue);
-    } catch (err) {
-      if (err.isNetworkError) {
-        enqueueReport({
-          title: form.title.trim(),
-          category: prediction?.category || form.category,
-          description: form.description.trim(),
-          voiceNoteText: form.voiceNoteText,
-          images: photos.map((p) => p.preview),
-          location: {
-            lat: form.lat,
-            lng: form.lng,
-            address: form.address.trim(),
-            ward: form.ward,
-            zone: form.zone,
-          },
-          reportedBy: user.name,
-          reporterId: user.id,
-        });
-        setQueuedNotice(true);
-      } else {
-        setError(err.message);
-      }
-    } finally {
-      setSubmitting(false);
-    }
+  function startAgain() {
+    setForm(EMPTY);
+    clear();
+    setIsIgnoringDupes(false);
+    setErrors({});
+    setSent(null);
+    setIsSaved(false);
   }
 
-  function resetForm() {
-    setSuccess(null);
-    setQueuedNotice(false);
-    setDuplicates([]);
-    setIgnoreDupes(false);
-    setPrediction(null);
-    setPhotos([]);
-    setForm({
-      title: "",
-      category: CATEGORIES[0],
-      description: "",
-      address: "",
-      ward: "",
-      zone: "",
-      lat: RANCHI_CENTER[0],
-      lng: RANCHI_CENTER[1],
-      voiceNoteText: "",
-    });
-  }
+  if (sent) return <Sent issue={sent} onAgain={startAgain} />;
+  if (isSaved) return <Saved onAgain={startAgain} />;
 
-  if (queuedNotice) {
-    return (
-      <DashboardLayout title="Report an Issue">
-        <div className="panel" style={{ textAlign: "center", padding: 48 }}>
-          <div style={{ fontSize: 44 }}>📶</div>
-          <h2>Saved Offline — Will Sync Automatically</h2>
-          <p className="muted-p">
-            You appear to be offline. Your report has been saved locally and will be submitted automatically when you reconnect.
-          </p>
-          <div className="btn-row-center">
-            <button className="btn btn-outline" onClick={resetForm}>Report Another</button>
-            <button className="btn btn-primary" style={{ width: "auto" }} onClick={() => navigate("/citizen/complaints")}>
-              Go to My Complaints
-            </button>
-          </div>
-        </div>
-      </DashboardLayout>
+  const errorProps = (name) => ({
+    id: `issue-${name}`,
+    "aria-invalid": Boolean(errors[name]),
+    "aria-describedby": errors[name] ? `issue-${name}-error` : undefined,
+  });
+  const errorText = (name) =>
+    errors[name] && (
+      <span id={`issue-${name}-error`} className="field__error" role="alert">
+        {errors[name]}
+      </span>
     );
-  }
-
-  if (success) {
-    return (
-      <DashboardLayout title="Report an Issue">
-        <div className="panel" style={{ textAlign: "center", padding: 48 }}>
-          <div style={{ fontSize: 44 }}>✅</div>
-          <h2>Issue Reported Successfully!</h2>
-          <p style={{ color: "var(--muted)", maxWidth: 460, margin: "8px auto 14px" }}>
-            Your complaint <b>{success.id}</b> has been routed to the <b>{success.department}</b> department
-            {success.assignedTo ? ` (${success.assignedTo})` : ""}.
-          </p>
-          <div style={{ display: "inline-flex", gap: 8, alignItems: "center", marginBottom: 16 }}>
-            <PriorityBadge priority={success.priority} />
-            {success.priorityReason && <span className="muted-sm">{success.priorityReason}</span>}
-          </div>
-          <div className="btn-row-center">
-            <button className="btn btn-outline" onClick={resetForm}>Report Another</button>
-            <button className="btn btn-primary" style={{ width: "auto" }} onClick={() => navigate("/citizen/complaints")}>
-              View My Complaints
-            </button>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   return (
-    <DashboardLayout
-      title="Report an Issue"
-      subtitle="Attach a photo, pin the exact GPS location, or speak your complaint in English or Hindi"
-    >
-      <div className="panel" style={{ maxWidth: 780 }}>
-        {error && <div className="error-banner" role="alert">{error}</div>}
-
-        <form onSubmit={handleSubmit}>
-          <fieldset className="form-section">
-            <legend>1. Issue Details</legend>
+    <Page title={t("nav.reportIssue")} subtitle={t("report.subtitle")}>
+      <form className="report" onSubmit={handleSubmit} noValidate>
+        <div className="report__steps">
+          <Step number={1} title={t("report.what")} isDone={done.what}>
             <div className="field">
-              <label htmlFor="issue-title">Issue Title <span className="req-mark">*</span></label>
+              <label htmlFor="issue-title">{t("report.title")}</label>
               <input
-                id="issue-title"
-                required
-                minLength={4}
+                className="input"
                 maxLength={160}
                 value={form.title}
-                onChange={(e) => update("title", e.target.value)}
-                placeholder="e.g. Open manhole near station / सड़क पर बड़ा गड्ढा"
+                placeholder={t("report.titleExample")}
+                onChange={(event) => update({ title: event.target.value })}
+                {...errorProps("title")}
               />
+              {errorText("title")}
             </div>
-
-            <div className="form-row-2">
-              <div className="field">
-                <label htmlFor="issue-category">Category</label>
-                <select
-                  id="issue-category"
-                  value={form.category}
-                  onChange={(e) => update("category", e.target.value)}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="issue-ward">Ward / Zone (auto-detected)</label>
-                <input
-                  id="issue-ward"
-                  value={[form.ward, form.zone].filter(Boolean).join(" · ")}
-                  onChange={(e) => update("ward", e.target.value)}
-                  placeholder="e.g. Ward 12 · Zone B - Central"
+            <div className="field">
+              <div className="field__row">
+                <label htmlFor="issue-description" className="field__label">
+                  {t("report.description")}
+                </label>
+                <VoiceInputButton
+                  disabled={isSending}
+                  onTranscript={(words) =>
+                    setForm((now) => ({
+                      ...now,
+                      description: [now.description, words].filter(Boolean).join(" "),
+                      voiceNoteText: [now.voiceNoteText, words].filter(Boolean).join(" "),
+                    }))
+                  }
                 />
               </div>
-            </div>
-
-            {prediction && (
-              <div
-                className={`classifier-banner ${prediction.priority === "Critical" ? "critical" : ""}`}
-                role="status"
-                aria-live="polite"
-              >
-                <div>
-                  <strong>Auto-Triage:</strong> {prediction.category} → <b>{prediction.department}</b>
-                  <div className="muted-sm">{prediction.reason}</div>
-                </div>
-                <PriorityBadge priority={prediction.priority} />
-              </div>
-            )}
-          </fieldset>
-
-          <fieldset className="form-section">
-            <legend>2. Location &amp; Map Pin</legend>
-            <div className="field">
-              <LocationPickerMap lat={form.lat} lng={form.lng} onChange={handleLocationChange} />
-            </div>
-
-            <div className="field">
-              <label htmlFor="issue-address">Address / Landmark <span className="req-mark">*</span></label>
-              <input
-                id="issue-address"
-                required
-                value={form.address}
-                onChange={(e) => update("address", e.target.value)}
-                placeholder="e.g. Lalpur Chowk, near Axis Bank, Ranchi"
-              />
-            </div>
-          </fieldset>
-
-          <fieldset className="form-section">
-            <legend>3. Description &amp; Voice Note</legend>
-            <div className="field">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-                <label htmlFor="issue-desc" style={{ margin: 0 }}>Description <span className="req-mark">*</span></label>
-                <VoiceInputButton onTranscript={handleVoiceTranscript} disabled={submitting} />
-              </div>
               <textarea
-                id="issue-desc"
-                required
-                minLength={8}
+                className="textarea"
                 rows={4}
+                maxLength={2000}
                 value={form.description}
-                onChange={(e) => update("description", e.target.value)}
-                placeholder="Describe what happened, landmarks nearby, or safety risk..."
+                placeholder={t("report.descriptionExample")}
+                onChange={(event) => update({ description: event.target.value })}
+                {...errorProps("description")}
               />
-              {form.voiceNoteText && (
-                <div className="info-hint">Captured from voice note: &ldquo;{form.voiceNoteText}&rdquo;</div>
-              )}
+              {errorText("description")}
             </div>
-          </fieldset>
-
-          {duplicates.length > 0 && !ignoreDupes && (
-            <div className="duplicate-alert" role="region" aria-label="Possible duplicate reports">
-              <div className="dup-header">
-                <strong>Possible duplicate report found nearby</strong>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setIgnoreDupes(true)}
-                >
-                  Submit new anyway
-                </button>
-              </div>
-              <p className="muted-sm" style={{ margin: "4px 0 10px" }}>
-                Upvoting an existing report raises its priority and avoids duplicate work.
-              </p>
-              {duplicates.map(({ issue, distanceMeters }) => (
-                <div className="dup-item" key={issue.id}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.875rem" }}>{issue.title}</div>
-                    <div className="muted-sm">
-                      {issue.id} · {distanceMeters}m away · {issue.status} · ▲ {issue.upvoteCount || 0} upvotes
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ width: "auto" }}
-                    onClick={() => handleUpvoteExisting(issue.id)}
-                  >
-                    ▲ Upvote Instead
-                  </button>
-                </div>
+            <fieldset className="choices choices--kinds">
+              <legend>{t("report.category")}</legend>
+              {CATEGORIES.map((name, index) => (
+                <label className="choice" key={name}>
+                  <input
+                    type="radio"
+                    name="category"
+                    value={name}
+                    checked={category === name}
+                    onChange={() => update({ category: name })}
+                    {...(index === 0 ? errorProps("category") : {})}
+                  />
+                  <span className="choice__box">
+                    <CategoryIcon category={name} size={22} />
+                    {t(`category.${getCategory(name).slug}`)}
+                  </span>
+                </label>
               ))}
-            </div>
-          )}
+            </fieldset>
+            {errorText("category")}
+          </Step>
 
-          <fieldset className="form-section">
-            <legend>4. Photo Evidence</legend>
-            <div className="field" style={{ marginBottom: 0 }}>
-              <div className="upload-actions">
-                <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
-                  Take Photo
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={handleFiles}
-                    hidden
-                    disabled={photos.length >= MAX_IMAGES}
-                  />
-                </label>
-                <label className="btn btn-outline btn-sm" style={{ margin: 0 }}>
-                  Upload Photos
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFiles}
-                    hidden
-                    disabled={photos.length >= MAX_IMAGES}
-                  />
-                </label>
-                <span className="muted-sm">{photos.length}/{MAX_IMAGES} attached (max 3, auto-compressed)</span>
-              </div>
-              {photos.length > 0 && (
-                <div className="photo-grid">
-                  {photos.map((p, idx) => (
-                    <div className="photo-thumb" key={idx}>
-                      <img src={p.preview} alt={`Attachment ${idx + 1}`} />
-                      <button
-                        type="button"
-                        className="photo-remove"
-                        onClick={() => removePhoto(idx)}
-                        aria-label={`Remove photo ${idx + 1}`}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
+          <AnimatePresence initial={false}>
+            {duplicates?.length > 0 && !isIgnoringDupes && (
+              <Duplicates key="dupes" items={duplicates} onUpvote={handleUpvoteExisting} onIgnore={() => setIsIgnoringDupes(true)} />
+            )}
+          </AnimatePresence>
+
+          <Step number={2} title={t("report.where")} isDone={done.where}>
+            <LocationPickerMap lat={form.lat} lng={form.lng} category={category} onChange={update} />
+            <div className="field" style={{ marginTop: "1rem" }}>
+              <label htmlFor="issue-address">{t("report.address")}</label>
+              <input
+                className="input"
+                value={form.address}
+                placeholder={t("report.addressExample")}
+                onChange={(event) => update({ address: event.target.value })}
+                {...errorProps("address")}
+              />
+              {errorText("address")}
+              {(form.ward || form.zone) && (
+                <span className="field__hint">{t("report.ward", { place: [form.ward, form.zone].filter(Boolean).join(", ") })}</span>
               )}
             </div>
-          </fieldset>
+          </Step>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? "Submitting Report..." : "Submit Report"}
+          <Step number={3} title={t("report.photo")} isDone={done.photo}>
+            <PhotoPicker photos={photos} isFull={isFull} onAdd={add} onRemove={remove} />
+            <p className="field__hint" style={{ marginTop: "0.625rem" }}>
+              {t("report.photoHint")}
+            </p>
+          </Step>
+        </div>
+
+        <aside className="report__side">
+          <Slip form={form} prediction={prediction} category={category} />
+          {failure && (
+            <p className="banner banner--danger" role="alert">
+              <AlertCircle size={18} strokeWidth={2} aria-hidden="true" />
+              <span>{failure}</span>
+            </p>
+          )}
+          <button type="submit" className="btn btn-signal btn-wide" disabled={isSending}>
+            {t(isSending ? "report.sending" : "report.send")}
           </button>
-        </form>
-      </div>
-    </DashboardLayout>
+          <p className="field__hint" role="status">
+            {isSlow ? `${t("loading.wakingTitle")} ${t("loading.wakingText")}` : ""}
+          </p>
+        </aside>
+      </form>
+    </Page>
   );
 }

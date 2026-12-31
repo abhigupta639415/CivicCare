@@ -1,37 +1,55 @@
 import L from "../lib/leaflet";
+import { getCategory, urgencyColor } from "./categories";
 
-const PRIORITY_COLORS = {
-  Critical: "#7F1D1D",
-  High: "#B91C1C",
-  Medium: "#B45309",
-  Low: "#0E5E6F",
+export const RANCHI_CENTER = [23.3441, 85.3096];
+
+export const TILES = {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
 };
 
-const STATUS_COLORS = {
-  Pending: "#B45309",
-  "In Progress": "#1D4ED8",
-  Resolved: "#15803D",
-};
+const CHECK = ["M5 12.5l4.5 4.5L19 7.5"];
 
-// SVG DivIcon avoids Vite broken-asset issues with Leaflet's default PNG markers.
-export function createPinIcon(color = "#0E5E6F", size = 28) {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" stroke="#ffffff" stroke-width="1.8">
-      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
-    </svg>
-  `;
+const drawing = (paths) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths
+    .map((d) => `<path d="${d}"/>`)
+    .join("")}</svg>`;
+
+/** A pin with the kind of problem on it. `delay` staggers the drop when many land at once. */
+export function createPinIcon({ category, color, size = 38, isFixed = false, isUrgent = false, delay = 0 }) {
+  const paths = isFixed ? CHECK : getCategory(category).icon;
   return L.divIcon({
-    className: "civic-pin-icon",
-    html: svg,
+    className: "map-pin",
+    html: `<span class="map-pin__drop" data-urgent="${isUrgent}" style="--pin:${color};--delay:${delay}ms"><span class="map-pin__body">${drawing(paths)}</span></span>`,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size],
-    popupAnchor: [0, -size + 2],
+    iconAnchor: [size / 2, size * 1.2],
   });
 }
 
-export function getIssueMarkerIcon(issue) {
-  const color = issue.status === "Resolved" ? STATUS_COLORS.Resolved : PRIORITY_COLORS[issue.priority] || "#0E5E6F";
-  return createPinIcon(color, issue.priority === "Critical" ? 34 : 28);
+export function getIssueMarkerIcon(issue, options = {}) {
+  const isFixed = issue.status === "Resolved";
+  const isUrgent = !isFixed && issue.priority === "Critical";
+  return createPinIcon({
+    category: issue.category,
+    color: urgencyColor(issue),
+    size: isUrgent ? 44 : 38,
+    isFixed,
+    isUrgent,
+    ...options,
+  });
 }
 
-export const RANCHI_CENTER = [23.3441, 85.3096];
+const RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+
+/** A group of pins takes the colour of the most urgent open report inside it. */
+export function createClusterIcon(cluster) {
+  const issues = cluster.getAllChildMarkers().map((marker) => marker.options.issue);
+  const rank = (issue) => (issue.status === "Resolved" ? 0 : RANK[issue.priority] || 2);
+  const worst = issues.reduce((a, b) => (rank(b) > rank(a) ? b : a));
+  const size = 40 + Math.min(issues.length, 20);
+  return L.divIcon({
+    className: "map-pin",
+    html: `<span class="map-cluster" style="--pin:${urgencyColor(worst)};width:${size}px;height:${size}px">${issues.length}</span>`,
+    iconSize: [size, size],
+  });
+}

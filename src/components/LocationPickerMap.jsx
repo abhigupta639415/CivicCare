@@ -1,111 +1,97 @@
-import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
-import { Crosshair } from "lucide-react";
-import { createPinIcon, RANCHI_CENTER } from "../utils/leafletIcons";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { LocateFixed } from "lucide-react";
+import "../lib/leaflet";
+import { TILES, createPinIcon } from "../utils/leafletIcons";
 import { reverseGeocode } from "../api";
+import { prefersReducedMotion } from "./Motion";
 
-const pinIcon = createPinIcon("#0E5E6F", 34);
-
-function MapRecenter({ center }) {
+/** Moves the map when the pin has moved, and only then. */
+function Follow({ lat, lng, isPicked }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, Math.max(map.getZoom(), 15), { animate: true });
-  }, [center, map]);
+    if (!isPicked) return;
+    const zoom = Math.max(map.getZoom(), 16);
+    if (prefersReducedMotion()) map.setView([lat, lng], zoom, { animate: false });
+    else map.flyTo([lat, lng], zoom, { duration: 0.9 });
+  }, [lat, lng, isPicked, map]);
   return null;
 }
 
-function ClickHandler({ onPick }) {
-  useMapEvents({
-    click(e) {
-      onPick(e.latlng.lat, e.latlng.lng);
-    },
-  });
+function TapToPick({ onPick }) {
+  useMapEvents({ click: (event) => onPick(event.latlng.lat, event.latlng.lng) });
   return null;
 }
 
-export default function LocationPickerMap({ lat, lng, onChange }) {
-  const [locating, setLocating] = useState(false);
-  const [geoStatus, setGeoStatus] = useState("");
-  const position = [
-    typeof lat === "number" && !Number.isNaN(lat) ? lat : RANCHI_CENTER[0],
-    typeof lng === "number" && !Number.isNaN(lng) ? lng : RANCHI_CENTER[1],
-  ];
+export default function LocationPickerMap({ lat, lng, category, onChange }) {
+  const { t } = useTranslation();
+  const [isLocating, setIsLocating] = useState(false);
+  const [isPicked, setIsPicked] = useState(false);
+  const [status, setStatus] = useState("");
+  const icon = useMemo(() => createPinIcon({ category, color: "var(--pin-high)", size: 44 }), [category]);
 
-  async function resolveAndUpdate(newLat, newLng) {
+  async function pick(newLat, newLng) {
+    setIsPicked(true);
     onChange({ lat: newLat, lng: newLng });
-    setGeoStatus("Looking up address...");
+    setStatus(t("location.lookingUp"));
     try {
-      const geo = await reverseGeocode(newLat, newLng);
-      onChange({
-        lat: newLat,
-        lng: newLng,
-        address: geo.address || "",
-        ward: geo.ward || "",
-        zone: geo.zone || "",
-      });
-      setGeoStatus(geo.fallback ? "Approximate coords saved (enter address manually if needed)." : "");
+      const place = await reverseGeocode(newLat, newLng);
+      onChange({ address: place.address || "", ward: place.ward || "", zone: place.zone || "" });
+      setStatus(t(place.fallback ? "location.approximate" : "location.found"));
     } catch {
-      setGeoStatus("Could not reverse-geocode address. You can type it manually below.");
+      setStatus(t("location.typeIt"));
     }
   }
 
-  function handleUseMyLocation() {
+  function useMyLocation() {
     if (!navigator.geolocation) {
-      setGeoStatus("Geolocation is not supported by your browser.");
+      setStatus(t("location.unsupported"));
       return;
     }
-    setLocating(true);
-    setGeoStatus("Detecting GPS location...");
+    setIsLocating(true);
+    setStatus(t("location.locating"));
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        setLocating(false);
-        await resolveAndUpdate(pos.coords.latitude, pos.coords.longitude);
+      ({ coords }) => {
+        setIsLocating(false);
+        pick(coords.latitude, coords.longitude);
       },
-      (err) => {
-        setLocating(false);
-        setGeoStatus(
-          err.code === 1
-            ? "Location permission denied. Drag the pin or type your address manually."
-            : "Unable to get GPS fix. You can drag the pin or type your address."
-        );
+      (error) => {
+        setIsLocating(false);
+        setStatus(t(error.code === 1 ? "location.denied" : "location.failed"));
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
   return (
-    <div className="location-picker">
-      <div className="location-picker-toolbar">
-        <button type="button" className="btn btn-outline btn-sm" onClick={handleUseMyLocation} disabled={locating}>
-          <Crosshair size={15} strokeWidth={1.75} aria-hidden="true" />
-          <span>{locating ? "Locating..." : "Use my location"}</span>
-        </button>
-        <span className="muted-sm">
-          {position[0].toFixed(5)}, {position[1].toFixed(5)} · Tap map or drag pin
-        </span>
-      </div>
-      {geoStatus && <div className="info-hint">{geoStatus}</div>}
-      <div className="map-box" style={{ height: 240 }}>
-        <MapContainer center={position} zoom={13} style={{ height: "100%", width: "100%" }}>
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapRecenter center={position} />
-          <ClickHandler onPick={resolveAndUpdate} />
+    <div className="locate">
+      <div className="map locate__map" role="group" aria-label={t("location.mapLabel")}>
+        <MapContainer center={[lat, lng]} zoom={13} scrollWheelZoom={false}>
+          <TileLayer {...TILES} />
+          <Follow lat={lat} lng={lng} isPicked={isPicked} />
+          <TapToPick onPick={pick} />
           <Marker
-            position={position}
-            icon={pinIcon}
+            position={[lat, lng]}
+            icon={icon}
             draggable
+            title={t("location.pin")}
             eventHandlers={{
-              dragend(e) {
-                const pt = e.target.getLatLng();
-                resolveAndUpdate(pt.lat, pt.lng);
+              dragend: (event) => {
+                const point = event.target.getLatLng();
+                pick(point.lat, point.lng);
               },
             }}
           />
         </MapContainer>
+        <button type="button" className="btn btn-primary btn-sm locate__btn" onClick={useMyLocation} disabled={isLocating}>
+          <LocateFixed size={17} strokeWidth={2.25} aria-hidden="true" />
+          {t(isLocating ? "location.locating" : "location.useMine")}
+        </button>
       </div>
+      <p className="field__hint" role="status">
+        {status || t("location.hint")}
+      </p>
     </div>
   );
 }

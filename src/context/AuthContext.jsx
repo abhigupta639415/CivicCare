@@ -1,88 +1,83 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { loginApi, signupApi, getMeApi, USE_MOCK } from "../api";
 import { normalizeUser } from "../utils/roles";
 
 const AuthContext = createContext(null);
 
+const USER_KEY = "civiccare_user";
+const TOKEN_KEY = "civiccare_token";
+
+function readStoredUser() {
+  try {
+    const stored = localStorage.getItem(USER_KEY);
+    return stored ? normalizeUser(JSON.parse(stored)) : null;
+  } catch {
+    localStorage.removeItem(USER_KEY);
+    return null;
+  }
+}
+
+function forget() {
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Known users see their page at once. The server confirms who they are in the background, because
+  // it can take most of a minute to answer when it has been asleep.
+  const [user, setUser] = useState(readStoredUser);
+
+  const remember = useCallback((next, token) => {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(next));
+    setUser(next);
+    return next;
+  }, []);
 
   useEffect(() => {
     let active = true;
-
-    async function hydrate() {
-      const stored = localStorage.getItem("civiccare_user");
-      const token = localStorage.getItem("civiccare_token");
-
-      if (stored) {
-        try {
-          setUser(normalizeUser(JSON.parse(stored)));
-        } catch {
-          localStorage.removeItem("civiccare_user");
-        }
-      }
-
-      if (!USE_MOCK && token) {
-        try {
-          const fresh = await getMeApi();
-          if (active) {
-            setUser(normalizeUser(fresh));
-            localStorage.setItem("civiccare_user", JSON.stringify(normalizeUser(fresh)));
-          }
-        } catch {
-          if (active) {
-            setUser(null);
-            localStorage.removeItem("civiccare_user");
-            localStorage.removeItem("civiccare_token");
-          }
-        }
-      }
-      if (active) setLoading(false);
-    }
-
-    function handleUnauthorized() {
-      setUser(null);
-    }
-
+    // The API client sends this when the server answers 401, which is the only reason to sign
+    // someone out. Being offline is not: reports are queued on the phone and sent later.
+    const handleUnauthorized = () => setUser(null);
     window.addEventListener("civiccare:unauthorized", handleUnauthorized);
-    hydrate();
+
+    if (!USE_MOCK) {
+      if (localStorage.getItem(TOKEN_KEY)) {
+        getMeApi()
+          .then((fresh) => active && remember(normalizeUser(fresh)))
+          .catch(() => {});
+      } else {
+        forget();
+        setUser(null);
+      }
+    }
 
     return () => {
       active = false;
       window.removeEventListener("civiccare:unauthorized", handleUnauthorized);
     };
-  }, []);
+  }, [remember]);
 
-  async function login(email, password) {
-    const res = await loginApi(email, password);
-    const u = normalizeUser(res.user || res);
-    if (res.token) localStorage.setItem("civiccare_token", res.token);
-    setUser(u);
-    localStorage.setItem("civiccare_user", JSON.stringify(u));
-    return u;
-  }
-
-  async function signup(data) {
-    const res = await signupApi(data);
-    const u = normalizeUser(res.user || res);
-    if (res.token) localStorage.setItem("civiccare_token", res.token);
-    setUser(u);
-    localStorage.setItem("civiccare_user", JSON.stringify(u));
-    return u;
-  }
-
-  function logout() {
-    setUser(null);
-    localStorage.removeItem("civiccare_user");
-    localStorage.removeItem("civiccare_token");
-  }
-
-  return (
-    <AuthContext.Provider value={{ user, login, signup, logout, loading }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      login: async (email, password) => {
+        const res = await loginApi(email, password);
+        return remember(normalizeUser(res.user || res), res.token);
+      },
+      signup: async (data) => {
+        const res = await signupApi(data);
+        return remember(normalizeUser(res.user || res), res.token);
+      },
+      logout: () => {
+        forget();
+        setUser(null);
+      },
+    }),
+    [user, remember]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

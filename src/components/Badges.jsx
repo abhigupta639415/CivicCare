@@ -1,72 +1,53 @@
 import { useTranslation } from "react-i18next";
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Info,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronsUp, Clock, Equal, Hourglass, TimerOff, Wrench, XCircle } from "lucide-react";
+import { getDeadline } from "../utils/journey";
+import { formatDateTime } from "../utils/format";
 
 const STATUS_META = {
-  Pending: { cls: "pill-warning", Icon: Clock },
-  "In Progress": { cls: "pill-info", Icon: RefreshCw },
+  Pending: { cls: "pill-warning", Icon: Hourglass },
+  Assigned: { cls: "pill-info", Icon: Wrench },
+  "In Progress": { cls: "pill-info", Icon: Wrench },
   Resolved: { cls: "pill-success", Icon: CheckCircle2 },
   Rejected: { cls: "pill-danger", Icon: XCircle },
-  Overdue: { cls: "pill-danger", Icon: AlertCircle },
 };
 
 const PRIORITY_META = {
   Critical: { cls: "pill-critical", Icon: AlertTriangle },
-  High: { cls: "pill-danger", Icon: AlertCircle },
-  Medium: { cls: "pill-warning", Icon: Info },
-  Low: { cls: "pill-neutral", Icon: Info },
+  High: { cls: "pill-danger", Icon: ChevronsUp },
+  Medium: { cls: "pill-warning", Icon: Equal },
+  Low: { cls: "pill-neutral", Icon: ChevronDown },
 };
+
+function Badge({ meta, children, ...props }) {
+  const { cls, Icon } = meta;
+  return (
+    <span className={`badge ${cls}`} {...props}>
+      <Icon size={13} strokeWidth={2.25} aria-hidden="true" />
+      <span>{children}</span>
+    </span>
+  );
+}
 
 export function StatusBadge({ status }) {
   const { t } = useTranslation();
-  const meta = STATUS_META[status] || STATUS_META.Pending;
-  const Icon = meta.Icon;
-  return (
-    <span className={`badge ${meta.cls}`}>
-      <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
-      <span>{t(`status.${status}`, status)}</span>
-    </span>
-  );
+  return <Badge meta={STATUS_META[status] || STATUS_META.Pending}>{t(`status.${status}`, status)}</Badge>;
 }
 
 export function PriorityBadge({ priority }) {
   const { t } = useTranslation();
-  const meta = PRIORITY_META[priority] || PRIORITY_META.Medium;
-  const Icon = meta.Icon;
-  return (
-    <span className={`badge ${meta.cls}`}>
-      <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
-      <span>{t(`priority.${priority}`, priority)}</span>
-    </span>
-  );
+  return <Badge meta={PRIORITY_META[priority] || PRIORITY_META.Medium}>{t(`priority.${priority}`, priority)}</Badge>;
 }
 
 export function SlaBadge({ issue }) {
-  if (!issue || issue.status === "Resolved" || !issue.slaDueAt) return null;
-  const dueMs = new Date(issue.slaDueAt).getTime();
-  const diffHours = Math.round((dueMs - Date.now()) / 3600000);
-  if (diffHours < 0) {
-    return (
-      <span className="badge pill-danger" title={`SLA deadline: ${new Date(issue.slaDueAt).toLocaleString()}`}>
-        <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
-        <span>Overdue {Math.abs(diffHours)}h</span>
-      </span>
-    );
-  }
-  const cls = diffHours <= 12 ? "pill-warning" : "pill-success";
+  const { t, i18n } = useTranslation();
+  const deadline = getDeadline(issue);
+  if (!deadline) return null;
+  const meta = deadline.isLate
+    ? { cls: "pill-danger", Icon: TimerOff }
+    : { cls: deadline.isSoon ? "pill-warning" : "pill-neutral", Icon: Clock };
   return (
-    <span className={`badge ${cls}`} title={`SLA deadline: ${new Date(issue.slaDueAt).toLocaleString()}`}>
-      <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
-      <span>{diffHours}h left</span>
-    </span>
+    <Badge meta={meta} title={t("sla.due", { when: formatDateTime(issue.slaDueAt, i18n.language) })}>
+      {t(`sla.${deadline.isLate ? "late" : "left"}.${deadline.unit}`, { count: deadline.value })}
+    </Badge>
   );
 }
-
-export default StatusBadge;

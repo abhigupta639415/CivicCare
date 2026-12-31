@@ -1,107 +1,95 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
+import Popover from "./Popover";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../api";
+import { useAuth } from "../context/AuthContext";
+import { formatAgo } from "../utils/format";
+
+/** Where each role reads a single report. */
+const LIST_FOR = {
+  citizen: "/citizen/complaints",
+  municipal: "/municipal/issues",
+  electrician: "/electrician",
+  fieldworker: "/fieldworker",
+};
 
 export default function NotificationBell() {
-  const [open, setOpen] = useState(false);
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const wrapRef = useRef(null);
 
-  async function load() {
-    setLoading(true);
-    try {
-      const list = await getNotifications();
-      setItems(list || []);
-    } catch {
-      // silent
-    } finally {
-      setLoading(false);
-    }
-  }
+  const load = useCallback(() => {
+    getNotifications()
+      .then((list) => setItems(list || []))
+      .catch(() => {}); // The bell simply keeps what it had
+  }, []);
 
   useEffect(() => {
     load();
     const timer = setInterval(load, 45000);
     return () => clearInterval(timer);
-  }, []);
+  }, [load]);
 
-  useEffect(() => {
-    function onDocClick(e) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, []);
+  const unread = items.filter((item) => !item.read).length;
 
-  const unread = items.filter((n) => !n.read).length;
-
-  async function handleRead(id) {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    try {
-      await markNotificationRead(id);
-    } catch {
-      // ignore
-    }
+  function open(item) {
+    setItems((list) => list.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
+    markNotificationRead(item.id).catch(() => {});
+    if (item.issueId) navigate(`${LIST_FOR[user.role]}?issue=${encodeURIComponent(item.issueId)}`);
   }
 
-  async function handleReadAll() {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    try {
-      await markAllNotificationsRead();
-    } catch {
-      // ignore
-    }
+  function readAll() {
+    setItems((list) => list.map((n) => ({ ...n, read: true })));
+    markAllNotificationsRead().catch(() => {});
   }
 
   return (
-    <div className="notif-wrap" ref={wrapRef}>
-      <button
-        type="button"
-        className="notif-btn"
-        aria-label={`Notifications (${unread} unread)`}
-        aria-expanded={open}
-        onClick={() => {
-          setOpen((v) => !v);
-          if (!open) load();
-        }}
-      >
-        <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
-        {unread > 0 && <span className="notif-dot">{unread > 9 ? "9+" : unread}</span>}
-      </button>
-
-      {open && (
-        <div className="notif-dropdown" role="menu" aria-label="Notifications list">
-          <div className="notif-header">
-            <strong>Notifications</strong>
+    <Popover
+      onOpen={load}
+      button={(props) => (
+        <button type="button" className="icon-btn bell" data-new={unread > 0} aria-label={t("notes.label", { count: unread })} {...props}>
+          <Bell size={20} strokeWidth={2} aria-hidden="true" />
+          {unread > 0 && <span className="bell__count">{unread > 9 ? "9+" : unread}</span>}
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <div className="notes__head">
+            <h2>{t("notes.title")}</h2>
             {unread > 0 && (
-              <button type="button" className="link-btn" onClick={handleReadAll}>
-                Mark all read
+              <button type="button" className="link-btn small" onClick={readAll}>
+                {t("notes.readAll")}
               </button>
             )}
           </div>
-          {loading && items.length === 0 ? (
-            <div className="notif-empty">Loading...</div>
-          ) : items.length === 0 ? (
-            <div className="notif-empty">You&apos;re all caught up.</div>
+          {items.length === 0 ? (
+            <p className="notes__empty">{t("notes.empty")}</p>
           ) : (
-            <div className="notif-list">
-              {items.map((n) => (
-                <button
-                  type="button"
-                  key={n.id}
-                  className={`notif-item ${n.read ? "" : "unread"}`}
-                  onClick={() => handleRead(n.id)}
-                >
-                  <div className="notif-title">{n.title}</div>
-                  <div className="notif-msg">{n.message}</div>
-                  <div className="notif-time">{new Date(n.createdAt).toLocaleString()}</div>
-                </button>
+            <ul className="notes__list">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    data-unread={!item.read}
+                    onClick={() => {
+                      open(item);
+                      close();
+                    }}
+                  >
+                    <strong>{item.title}</strong>
+                    <span>{item.message}</span>
+                    <span>{formatAgo(item.createdAt, i18n.language)}</span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </Popover>
   );
 }

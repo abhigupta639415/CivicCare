@@ -1,30 +1,17 @@
-// Original CivicCare mark: minimal location pin + checkmark in deep teal / warm amber.
-export default function BrandMark({ size = 36, inverted = false }) {
-  const bg = inverted ? "rgba(255,255,255,0.12)" : "var(--primary-700)";
-  const stroke = inverted ? "#FFFFFF" : "var(--primary-on)";
-  const check = inverted ? "var(--accent)" : "var(--primary-on)";
-
+/** The CivicCare mark: a map pin with a tick, on a milestone. */
+export default function BrandMark({ size = 36 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="brand-mark-svg"
-    >
-      <rect width="40" height="40" rx="8" fill={bg} />
+    <svg width={size} height={size * 1.1} viewBox="0 0 40 44" fill="none" aria-hidden="true">
+      <path d="M0 20C0 8 8 0 20 0s20 8 20 20v20a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill="#1d3fa8" />
       <path
-        d="M20 8C14.7 8 10.5 12.1 10.5 17.3C10.5 23.7 20 32.5 20 32.5C20 32.5 29.5 23.7 29.5 17.3C29.5 12.1 25.3 8 20 8Z"
-        stroke={stroke}
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M20 8.5c-5.6 0-10 4.300-10 9.700C10 25 20 35 20 35s10-10 10-16.800c0-5.400-4.400-9.700-10-9.700z"
+        fill="#fff"
       />
       <path
-        d="M16 17.5L18.8 20.3L24.5 14.6"
-        stroke={check}
-        strokeWidth="2.2"
+        className="brand__check"
+        d="M15.500 18.300l3.200 3.200 6-6.200"
+        stroke="#d11a57"
+        strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
