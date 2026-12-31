@@ -1,18 +1,13 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Building2, ChevronRight } from "lucide-react";
 import { ROLE_ICON } from "../../components/navigation";
 import { Breadcrumb, useDocumentTitle } from "../../components/Page";
-import useDemo from "../../hooks/useDemo";
-import { DEMO_PASSWORD, SHOW_DEMO } from "../../utils/demo";
 import { SIGN_IN_PATH, STAFF_ROLES } from "../../utils/roles";
 
 /** Staff say here what they do. The login page of that role comes next. */
 export default function RoleChoice() {
   const { t } = useTranslation();
-  const openDemo = useDemo();
-  const [opening, setOpening] = useState(null);
   useDocumentTitle(t("login.organisation.title"));
 
   return (
@@ -38,29 +33,10 @@ export default function RoleChoice() {
                   <span className="sr-only">{name}</span>
                   <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
                 </Link>
-                {SHOW_DEMO && (
-                  <button
-                    type="button"
-                    className={`btn btn-outline ${opening === role ? "is-busy" : ""}`}
-                    disabled={Boolean(opening)}
-                    onClick={() => {
-                      setOpening(role);
-                      openDemo(role);
-                    }}
-                  >
-                    {t("demo.see")}
-                    <span className="sr-only">{name}</span>
-                  </button>
-                )}
               </li>
             );
           })}
         </ul>
-        {SHOW_DEMO && (
-          <p className="login__demo">
-            {t("demo.seeText")} {t("demo.password")} <code>{DEMO_PASSWORD}</code>
-          </p>
-        )}
         <p className="login__other">
           {t("login.organisation.other")} <Link to={SIGN_IN_PATH.citizen}>{t("login.citizen.title")}</Link>
         </p>

@@ -83,7 +83,7 @@ export async function loginApi({ email, password, role }) {
   return { token: data.token, user: normalizeUser(data.user) };
 }
 
-/** Any role but "citizen" needs the code of the municipal office. */
+/** Any role but "citizen" needs a code. */
 export async function signupApi({ name, email, password, phone = "", area = "Ranchi", role, staffCode }) {
   const data = await request("/auth/register", {
     method: "POST",
@@ -109,6 +109,19 @@ export async function getMeApi() {
 export async function getWorkers() {
   const data = await request("/auth/workers");
   return (data.workers || []).map(normalizeUser);
+}
+
+// ---------------- STAFF CODES ----------------
+export async function getStaffCodes() {
+  return (await request("/staff-codes")).codes;
+}
+
+export async function createStaffCode({ role, name }) {
+  return (await request("/staff-codes", { method: "POST", body: JSON.stringify({ role, name }) })).code;
+}
+
+export async function cancelStaffCode(id) {
+  await request(`/staff-codes/${id}`, { method: "DELETE" });
 }
 
 // ---------------- ISSUES ----------------

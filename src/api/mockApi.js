@@ -254,19 +254,25 @@ function formatIssue(issue) {
 
 let notifications = [];
 
+const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
+let staffCodes = [
+  { id: "SC-2", code: "MK7P-4XTQ", role: "field_worker", name: "Sita Devi", createdAt: inDays(-1), expiresAt: inDays(6), usedAt: null, usedBy: null },
+  { id: "SC-1", code: "R9HD-2WVN", role: "electrician", name: "Suresh Kumar", createdAt: inDays(-12), expiresAt: inDays(-5), usedAt: inDays(-11), usedBy: "Suresh Kumar" },
+];
+
 // What was changed is kept until the tab is closed, so that a complaint lodged as a citizen is still
 // there for the officer after a reload.
 const STORE_KEY = "civiccare_sample_data";
 try {
   const kept = JSON.parse(sessionStorage.getItem(STORE_KEY));
-  if (kept) ({ issues, notifications } = kept);
+  if (kept) ({ issues, notifications, staffCodes = staffCodes } = kept);
 } catch {
   // Start from the samples again
 }
 
 function keep() {
   try {
-    sessionStorage.setItem(STORE_KEY, JSON.stringify({ issues, notifications }));
+    sessionStorage.setItem(STORE_KEY, JSON.stringify({ issues, notifications, staffCodes }));
   } catch {
     // Too many photographs for the browser to keep: they last until the next reload
   }
@@ -329,8 +335,10 @@ export async function resetPasswordApi(token, password) {
 export async function signupApi({ name, email, password, phone = "", role = "citizen", staffCode = "" }) {
   await delay();
   if (!name || !email || !password) throw new Error("All fields are required");
-  // There is no office here to hand out a code, so any code will do
-  if (role !== "citizen" && !staffCode.trim()) throw fail("The office code is not correct", { status: 403, code: "STAFF_CODE" });
+  const typed = staffCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const code = staffCodes.find((item) => item.code.replace("-", "") === typed && item.role === role && !item.usedAt && new Date(item.expiresAt) > new Date());
+  // Nobody hands out the code for officers here, so any will do
+  if (role === "municipal_admin" ? !typed : role !== "citizen" && !code) throw fail("This code does not work", { status: 403, code: "STAFF_CODE" });
   if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
     throw fail("An account with this email already exists", { status: 409 });
   }
@@ -346,6 +354,10 @@ export async function signupApi({ name, email, password, phone = "", role = "cit
     phone,
   };
   users.push(newUser);
+  if (code) {
+    Object.assign(code, { usedAt: new Date().toISOString(), usedBy: newUser.name });
+    keep();
+  }
   return { token: `${TOKEN_PREFIX}${newUser.id}`, user: sanitizeUser(newUser) };
 }
 
@@ -534,6 +546,36 @@ export async function getWorkers() {
   return users
     .filter((u) => u.role === "electrician" || u.role === "field_worker")
     .map(sanitizeUser);
+}
+
+export async function getStaffCodes() {
+  await delay();
+  return staffCodes.map((item) => ({ ...item }));
+}
+
+export async function createStaffCode({ role, name = "" }) {
+  await delay();
+  const signs = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  const four = () => Array.from({ length: 4 }, () => signs[Math.floor(Math.random() * signs.length)]).join("");
+  const item = {
+    id: uid("SC"),
+    code: `${four()}-${four()}`,
+    role,
+    name,
+    createdAt: new Date().toISOString(),
+    expiresAt: inDays(7),
+    usedAt: null,
+    usedBy: null,
+  };
+  staffCodes.unshift(item);
+  keep();
+  return { ...item };
+}
+
+export async function cancelStaffCode(id) {
+  await delay();
+  staffCodes = staffCodes.filter((item) => item.id !== id);
+  keep();
 }
 
 export async function getNotifications() {

@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { isDemo } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { SIGN_IN_PATH, getPortal, getRoleHome } from "../utils/roles";
 import BrandMark from "./BrandMark";
@@ -121,7 +122,10 @@ export default function Header() {
         <div className="wrap">
           <Link to={user ? getRoleHome(user.role) : "/"} className="brand">
             <BrandMark>
-              <span className="brand__line">{t(user ? `login.portal.${getPortal(user.role)}` : "appLine")}</span>
+              <span className="brand__line">
+                {t(user ? `login.portal.${getPortal(user.role)}` : "appLine")}
+                {user && isDemo() && <span className="demo-tag">{t("demo.title")}</span>}
+              </span>
             </BrandMark>
           </Link>
           <div className="masthead__actions">

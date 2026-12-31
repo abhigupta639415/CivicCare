@@ -20,6 +20,7 @@ const MyComplaints = lazy(() => import("./pages/citizen/MyComplaints"));
 const MunicipalOverview = lazy(() => import("./pages/municipal/MunicipalOverview"));
 const AllComplaints = lazy(() => import("./pages/municipal/AllComplaints"));
 const AssignDepartments = lazy(() => import("./pages/municipal/AssignDepartments"));
+const StaffCodes = lazy(() => import("./pages/municipal/StaffCodes"));
 const WorkerTasks = lazy(() => import("./pages/worker/WorkerTasks"));
 const CompletedJobs = lazy(() => import("./pages/worker/CompletedJobs"));
 
@@ -32,7 +33,13 @@ function Only({ role, children }) {
 
 const PAGES = {
   citizen: { "": <CitizenDashboard />, report: <ReportIssue />, complaints: <MyComplaints />, map: <PublicMap /> },
-  municipal: { "": <MunicipalOverview />, issues: <AllComplaints />, assign: <AssignDepartments />, map: <PublicMap /> },
+  municipal: {
+    "": <MunicipalOverview />,
+    issues: <AllComplaints />,
+    assign: <AssignDepartments />,
+    map: <PublicMap />,
+    staff: <StaffCodes />,
+  },
   electrician: { "": <WorkerTasks />, completed: <CompletedJobs /> },
   fieldworker: { "": <WorkerTasks />, completed: <CompletedJobs /> },
 };

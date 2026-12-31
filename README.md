@@ -64,7 +64,7 @@ civiccare/
 │   │   ├── account/        # RoleChoice, SignInPage (one per role), ForgotPassword, ResetPassword
 │   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
 │   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
-│   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments
+│   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments, StaffCodes
 │   │   └── worker/         # WorkerTasks, CompletedJobs (electricians and field workers)
 │   ├── styles/             # tokens.css (colours, type), base, layout, components, pages
 │   └── utils/              # journey.js (stages, deadlines), categories.js, leafletIcons.js, offlineQueue.js, …
@@ -73,9 +73,9 @@ civiccare/
 │   ├── src/
 │   │   ├── config/         # env.js, db.js, constants.js (SLA, categories, Ranchi wards)
 │   │   ├── middleware/     # auth.js (JWT/RBAC), errorHandler.js, rateLimiters.js, upload.js
-│   │   ├── models/         # User.js, Issue.js (2dsphere geo index), Notification.js
-│   │   ├── routes/         # auth, issues, stats, notifications, uploads, geocode
-│   │   ├── services/       # classifier, routing, storage, notifications, geocode, duplicates
+│   │   ├── models/         # User.js, Issue.js (2dsphere geo index), Notification.js, StaffCode.js
+│   │   ├── routes/         # auth, staffCodes, issues, stats, notifications, uploads, geocode
+│   │   ├── services/       # classifier, routing, staffCodes, storage, notifications, geocode, duplicates
 │   │   ├── app.js, index.js, seed.js
 │   └── tests/services.test.js
 ├── render.yaml             # Render backend blueprint
@@ -133,7 +133,7 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 | `MAIL_FROM` | Sender, e.g. `CivicCare <you@example.com>`. With Brevo it must be a sender you have verified there |
 | `APP_URL` | Address of the site for links in emails (default: the first `https://` address in `CLIENT_ORIGIN`) |
 | `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed` and `npm run reset-demo` (8+ characters) |
-| `STAFF_SIGNUP_CODE` | Office code that staff type in to register (8+ characters). Staff cannot register while it is empty |
+| `STAFF_SIGNUP_CODE` | Office code that municipal officers type in to register (8+ characters). They cannot register while it is empty. Officers make the codes for all other staff in the app |
 
 ---
 
@@ -143,6 +143,8 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Health check & active storage/classifier mode |
 | `POST` | `/api/auth/register` | Public | Register. The staff roles need `staffCode` |
+| `GET` `POST` | `/api/staff-codes` | Admin | List the codes for new staff, or make one for an electrician or field worker |
+| `DELETE` | `/api/staff-codes/:id` | Admin | Cancel a code that has not been used |
 | `POST` | `/api/auth/login` | Public | Authenticate and receive JWT. With `role`, accounts of another role are refused |
 | `POST` | `/api/auth/forgot-password` | Public (5/15 min) | Email a link to set a new password. Answers the same whether or not the account exists |
 | `POST` | `/api/auth/reset-password` | Public | Set a new password with the code from the link, which ends all earlier sessions |
@@ -181,7 +183,13 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 
 An account works only at the page of its own role, and the server checks the role again on every request. The organisation has a solid teal menu bar, so that it is clear which part you are in.
 
-**Registering.** Everyone can create an account with their own email address. For the three staff roles the form also asks for the **office code**, which is `STAFF_SIGNUP_CODE` on the server. Without it anyone could register as a municipal officer, change complaints and read who lodged them. Give the code only to staff, and change it when it has got around: accounts that exist keep working. Until a code is set, staff cannot register.
+**Registering.** Everyone can create an account with their own email address. Staff also need a code, because without it anyone could register as a municipal officer, change complaints and read who lodged them.
+
+| Who | Code | From |
+|---|---|---|
+| Citizen | none | |
+| Electrician, field worker | A code such as `K7MP-4XTQ`, for one person and one role, valid for 7 days | A municipal officer, who makes it under **Staff codes** (`/municipal/staff`). The list there shows who has used which code, and codes that have not been used can be cancelled |
+| Municipal officer | `STAFF_SIGNUP_CODE` on the server | Whoever runs the website. Until it is set, officers cannot register |
 
 **Forgot password** emails a link that works once, for 30 minutes. It needs `BREVO_API_KEY` or `SMTP_HOST`; without them the page says that the site cannot send email. In local development the link is written to the server console instead. Demo accounts are left out, and no email is ever sent to them.
 
@@ -189,9 +197,9 @@ An account works only at the page of its own role, and the server checks the rol
 
 ## Demo
 
-The home page and the login pages have a button that opens the demo of each role at once, with nothing to fill in. It can also be opened by typing: the password is `Demo@1234` for `citizen@`, `municipal@`, `electrician@` and `fieldworker@civiccare.com`.
+The home page and the login page of each role have a button that opens the demo at once, with nothing to fill in. It can also be opened by typing: the password is `Demo@1234` for `citizen@`, `municipal@`, `electrician@` and `fieldworker@civiccare.com`.
 
-The demo runs on sample data in the browser (`src/api/mockApi.js`) and never calls the server, so it opens immediately, needs no settings and cannot show or change real complaints. A bar under the menu switches between the roles. Changes are kept until the browser tab is closed, so a complaint can be lodged as a citizen, assigned as an officer and finished as a worker. Set `VITE_SHOW_DEMO=false` to leave the demo out.
+The demo runs on sample data in the browser (`src/api/mockApi.js`) and never calls the server, so it opens immediately, needs no settings and cannot show or change real complaints. The word "Demo" beside the logo says so. Changes are kept until the browser tab is closed, so a complaint can be lodged as a citizen, assigned as an officer and finished as a worker. Set `VITE_SHOW_DEMO=false` to leave the demo out.
 
 ---
 
@@ -216,7 +224,7 @@ These are accounts in the database, with real access to it. The demo on the webs
 1. Push this repo to GitHub.
 2. In Render, choose **New → Blueprint** and select `render.yaml` (or create a Web Service with Root Directory `server`, Build `npm install`, Start `npm start`, Health Check `/api/health`).
 3. Set `MONGO_URI`, `CLOUDINARY_*`, and `CLIENT_ORIGIN` (your Vercel URL). `JWT_SECRET` is auto-generated.
-4. For "Forgot password", set `BREVO_API_KEY` and `MAIL_FROM`. For staff to register, set `STAFF_SIGNUP_CODE`.
+4. For "Forgot password", set `BREVO_API_KEY` and `MAIL_FROM`. For municipal officers to register, set `STAFF_SIGNUP_CODE`.
 5. Run `npm run seed` once via Render Shell (with `SEED_DEMO_PASSWORD` set) if you want sample Ranchi data.
 
 ### Frontend → Vercel
