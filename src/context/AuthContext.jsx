@@ -62,8 +62,8 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       // `welcome` runs once the server has said yes and before the next page opens
-      login: async (email, password, welcome) => {
-        const res = await loginApi(email, password);
+      login: async (details, welcome) => {
+        const res = await loginApi(details);
         await welcome?.();
         return remember(normalizeUser(res.user || res), res.token);
       },

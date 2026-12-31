@@ -7,14 +7,15 @@ import useIssues from "../hooks/useIssues";
 import useReveal from "../hooks/useReveal";
 import { SLA_HOURS, countByStatus } from "../utils/journey";
 import { getCategory } from "../utils/categories";
+import { SIGN_IN_PATH } from "../utils/roles";
 import { REPORT_PATH } from "../components/navigation";
 import { LodgeButton } from "../components/Header";
 import CategoryIcon from "../components/CategoryIcon";
 import DataTable from "../components/DataTable";
 import Figures from "../components/Figures";
+import LoginDoors from "../components/LoginDoors";
 import Progress from "../components/Progress";
 import RoadMap from "../components/RoadMap";
-import SignIn from "../components/SignIn";
 import complaintColumns from "../components/complaintColumns";
 import { PriorityBadge } from "../components/Badges";
 import { LoadError, Loading } from "../components/States";
@@ -47,7 +48,7 @@ function Banner() {
             ))}
           </ul>
         </div>
-        <SignIn />
+        <LoginDoors />
       </div>
     </section>
   );
@@ -61,7 +62,7 @@ function Services() {
         const { slug } = getCategory(name);
         return (
           <li key={name} data-reveal="">
-            <Link to="/login" state={{ next: `${REPORT_PATH}?kind=${slug}` }} className="service">
+            <Link to={SIGN_IN_PATH.citizen} state={{ next: `${REPORT_PATH}?kind=${slug}` }} className="service">
               <span className="service__icon">
                 <CategoryIcon category={name} size={24} />
               </span>

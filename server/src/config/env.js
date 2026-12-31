@@ -14,6 +14,11 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-insecure-jwt-secret-change-in-env"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientOrigins,
+  // Where links in emails lead: the public site rather than a local copy
+  appUrl: (process.env.APP_URL || clientOrigins.find((origin) => origin.startsWith("https://")) || clientOrigins[0]).replace(/\/+$/, ""),
+  syncDemoAccounts: process.env.SYNC_DEMO_ACCOUNTS === "true",
+  brevoApiKey: process.env.BREVO_API_KEY || "",
+  mailFrom: process.env.MAIL_FROM || process.env.SMTP_FROM || "CivicCare <no-reply@civiccare.local>",
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
     apiKey: process.env.CLOUDINARY_API_KEY || "",
@@ -29,6 +34,5 @@ export const env = {
     secure: process.env.SMTP_SECURE === "true",
     user: process.env.SMTP_USER || "",
     pass: process.env.SMTP_PASS || "",
-    from: process.env.SMTP_FROM || "CivicCare <no-reply@civiccare.local>",
   },
 };

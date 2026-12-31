@@ -16,6 +16,15 @@ export const authLimiter = rateLimit({
   message: { error: "Too many authentication attempts. Please try again in 15 minutes." },
 });
 
+// Each request can send an email, so far fewer than for signing in
+export const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many password reset requests. Please try again in 15 minutes." },
+});
+
 // Spam control: max 10 issue submissions per user (or IP) per hour
 export const reportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

@@ -45,6 +45,7 @@ async function request(path, options = {}) {
     }
     const err = new Error(data?.error || data?.message || `Request failed (${res.status})`);
     err.status = res.status;
+    err.code = data?.code;
     err.details = data?.details;
     throw err;
   }
@@ -71,10 +72,11 @@ export const CATEGORIES = [
 ];
 
 // ---------------- AUTH ----------------
-export async function loginApi(email, password) {
+/** `portal` is the page someone signs in at: "citizen" or "organisation". */
+export async function loginApi({ email, password, portal }) {
   const data = await request("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, portal }),
   });
   return { token: data.token, user: normalizeUser(data.user) };
 }
@@ -85,6 +87,15 @@ export async function signupApi({ name, email, password, phone = "", area = "Ran
     body: JSON.stringify({ name, email, password, phone, area }),
   });
   return { token: data.token, user: normalizeUser(data.user) };
+}
+
+export function forgotPasswordApi(email) {
+  return request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+/** Resolves to the email address and the portal of the account. */
+export function resetPasswordApi(token, password) {
+  return request("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
 }
 
 export async function getMeApi() {

@@ -34,6 +34,13 @@ export function getRoleHome(role) {
   return ROLE_TO_ROUTE[role] || "/citizen";
 }
 
+/** Citizens and the municipal organisation have a sign-in page and a dashboard of their own. */
+export const SIGN_IN_PATH = { citizen: "/login", organisation: "/login/organisation" };
+
+export function getPortal(role) {
+  return normalizeRoleKey(role) === "citizen" ? "citizen" : "organisation";
+}
+
 export function normalizeUser(user) {
   if (!user) return null;
   const canonicalRole = user.role;

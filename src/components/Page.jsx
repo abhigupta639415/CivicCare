@@ -13,14 +13,14 @@ export function useDocumentTitle(title) {
   }, [title, appName]);
 }
 
-function Breadcrumb({ title }) {
+export function Breadcrumb({ title }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   return (
     <nav aria-label={t("common.breadcrumb")}>
       <ol className="crumbs">
         <li>
-          <Link to={user ? getRoleHome(user.role) : "/login"}>{t("nav.home")}</Link>
+          <Link to={user ? getRoleHome(user.role) : "/"}>{t("nav.home")}</Link>
           <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         </li>
         <li aria-current="page">{title}</li>

@@ -79,6 +79,15 @@ html[lang="hi"] .display .is-hindi { font-family: inherit; }
 .nav a[aria-current="page"] { background: var(--primary-50); color: var(--primary-600); font-weight: 600; }
 .nav a:focus-visible { outline-offset: -3px; box-shadow: none; }
 
+/* The organisation can tell at once that it is in its own part */
+.shell[data-portal="organisation"] .menubar { background: var(--org-bg); border-color: var(--org-bg); }
+.shell[data-portal="organisation"] .nav a { color: #fff; }
+.shell[data-portal="organisation"] .nav a:is(:hover, [aria-current="page"]) { background: rgba(0, 0, 0, 0.22); }
+.shell[data-portal="organisation"] .nav a:focus-visible { outline-color: #fff; }
+.shell[data-portal="organisation"] .nav::after { background: #fff; }
+.login-menu svg { transition: transform var(--travel); }
+.login-menu[aria-expanded="true"] svg { transform: rotate(180deg); }
+
 /* ---------- Menus that open from the masthead ---------- */
 .pop { position: relative; }
 .pop__panel {
@@ -188,6 +197,14 @@ html[lang="hi"] .display .is-hindi { font-family: inherit; }
   .tabbar svg { transition: transform var(--travel); }
   .tabbar a[aria-current="page"] svg { transform: translateY(-2px) scale(1.08); }
   .tabbar a[aria-current="page"] { color: var(--primary-700); background: var(--primary-50); font-weight: 600; }
+}
+/* As solid teal as the menu bar on a wide screen */
+@media (max-width: 960px) {
+  .shell[data-portal="organisation"] .tabbar { background: var(--org-bg); border-color: var(--org-bg); }
+  .shell[data-portal="organisation"] .tabbar a { color: #fff; }
+  .shell[data-portal="organisation"] .tabbar a[aria-current="page"] { background: rgba(0, 0, 0, 0.22); }
+  .shell[data-portal="organisation"] .tabbar a:focus-visible { outline-color: #fff; }
+  .shell[data-portal="organisation"] .tabbar::after { background: #fff; }
 }
 @media (max-width: 480px) { .account svg { display: none; } }
 @media (min-width: 961px) { .only-narrow { display: none; } }

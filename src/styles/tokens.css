@@ -91,6 +91,9 @@
 
   /* The menu bar and the banner of the first page */
   --menu-bg: #ffffff;
+  /* What belongs to the organisation: its menu bar and its login page */
+  --org-bg: #0f6b64;
+  --org-text: #e3f1ef;
   --banner-from: #ffffff;
   --banner-to: #e3f1ef;
   --banner-title: #12393a;
@@ -157,6 +160,7 @@
 
   --teal: #74c9bf;
   --menu-bg: #18272a;
+  --org-bg: #0c4a45;
   --banner-from: #101c1e;
   --banner-to: #17353a;
   --banner-title: #f1f8f7;
@@ -188,6 +192,8 @@
   --primary-700: #063f3a;
   --primary-600: #000000;
   --primary-100: #063f3a;
+  --org-bg: #063f3a;
+  --org-text: #ffffff;
   --band-deep: #000000;
   --banner-to: #ffffff;
   --banner-title: #000000;
@@ -223,6 +229,8 @@
   --primary-on: #000000;
   --band-deep: #000000;
   --menu-bg: #000000;
+  --org-bg: #0b2b28;
+  --org-text: #ffffff;
   --banner-from: #000000;
   --banner-to: #000000;
   --banner-title: #ffffff;

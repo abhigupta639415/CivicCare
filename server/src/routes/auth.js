@@ -3,10 +3,18 @@ import bcrypt from "bcryptjs";
 import { body, validationResult } from "express-validator";
 import { User } from "../models/User.js";
 import { ROLES } from "../config/constants.js";
+import { env } from "../config/env.js";
 import { requireAuth, requireRole, signToken } from "../middleware/auth.js";
-import { authLimiter } from "../middleware/rateLimiters.js";
+import { authLimiter, resetLimiter } from "../middleware/rateLimiters.js";
+import { isDemoEmail } from "../services/demoUsers.js";
+import { isMailConfigured } from "../services/mailer.js";
+import { finishPasswordReset, startPasswordReset } from "../services/passwordReset.js";
 
 const router = Router();
+
+// Citizens and the municipal organisation sign in at separate pages
+const PORTALS = ["citizen", "organisation"];
+const getPortal = (role) => (role === ROLES.CITIZEN ? "citizen" : "organisation");
 
 function checkValidation(req, res) {
   const errors = validationResult(req);
@@ -58,11 +66,12 @@ router.post(
   [
     body("email").isEmail().normalizeEmail().withMessage("Valid email is required"),
     body("password").notEmpty().withMessage("Password is required"),
+    body("portal").optional().isIn(PORTALS).withMessage("Unknown sign-in page"),
   ],
   async (req, res, next) => {
     try {
       if (!checkValidation(req, res)) return;
-      const { email, password } = req.body;
+      const { email, password, portal } = req.body;
       const user = await User.findOne({ email: email.toLowerCase() }).select("+passwordHash");
       if (!user) {
         return res.status(401).json({ error: "Invalid email or password" });
@@ -71,8 +80,52 @@ router.post(
       if (!ok) {
         return res.status(401).json({ error: "Invalid email or password" });
       }
+      // Said only to someone who knows the password, so that it gives nothing away about an account
+      if (portal && portal !== getPortal(user.role)) {
+        return res.status(403).json({ error: "This account signs in at the other page", code: "WRONG_PORTAL" });
+      }
       const token = signToken(user);
       res.json({ token, user: user.toSafeJSON() });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/forgot-password",
+  resetLimiter,
+  [body("email").isEmail().normalizeEmail().withMessage("Valid email is required")],
+  (req, res) => {
+    if (!checkValidation(req, res)) return;
+    const { email } = req.body;
+    if (isDemoEmail(email)) {
+      return res.status(400).json({ error: "The password of a demo account cannot be changed", code: "DEMO_ACCOUNT" });
+    }
+    if (!isMailConfigured() && env.nodeEnv === "production") {
+      return res.status(503).json({ error: "This site cannot send email yet", code: "NO_EMAIL" });
+    }
+    // The same answer, and just as fast, whether or not there is such an account
+    res.json({ ok: true });
+    startPasswordReset(email).catch((err) => console.error("[reset] Could not send the link:", err.message));
+  }
+);
+
+router.post(
+  "/reset-password",
+  authLimiter,
+  [
+    body("token").isString().matches(/^[0-9a-f]{64}$/).withMessage("This link is not complete"),
+    body("password").isString().isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
+  ],
+  async (req, res, next) => {
+    try {
+      if (!checkValidation(req, res)) return;
+      const user = await finishPasswordReset(req.body.token, req.body.password);
+      if (!user) {
+        return res.status(400).json({ error: "This link has expired or was used before", code: "BAD_LINK" });
+      }
+      res.json({ email: user.email, portal: getPortal(user.role) });
     } catch (err) {
       next(err);
     }

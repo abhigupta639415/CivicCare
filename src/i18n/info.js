@@ -34,7 +34,7 @@ const en = {
       {
         heading: "Lodging a complaint",
         list: [
-          "Sign in, or register as a citizen on the home page.",
+          "Open Citizen login and log in, or register there.",
           "Choose “Lodge a complaint”. Describe the problem, mark the place on the map and add up to 3 photographs. You can also speak instead of typing.",
           "Submit it. You get a complaint number such as CC-202501, and the complaint is listed under “My complaints”.",
         ],
@@ -147,7 +147,7 @@ const hi = {
       {
         heading: "शिकायत दर्ज करना",
         list: [
-          "साइन इन करें, या मुख्य पृष्ठ पर नागरिक के रूप में पंजीकरण करें।",
+          "नागरिक लॉगिन खोलें और लॉगिन करें, या वहीं पंजीकरण करें।",
           "“शिकायत दर्ज करें” चुनें। समस्या का विवरण लिखें, मानचित्र पर स्थान चुनें और अधिकतम 3 फ़ोटो जोड़ें। लिखने की जगह बोल भी सकते हैं।",
           "शिकायत भेजें। आपको CC-202501 जैसी शिकायत संख्या मिलेगी और शिकायत “मेरी शिकायतें” में दिखेगी।",
         ],

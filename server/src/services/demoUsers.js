@@ -68,6 +68,10 @@ export const DEMO_USERS = [
   },
 ];
 
+export function isDemoEmail(email) {
+  return DEMO_USERS.some((user) => user.email === email.trim().toLowerCase());
+}
+
 export function getDemoPassword(value = process.env.SEED_DEMO_PASSWORD) {
   const password = value || "";
   if (password.length < 8) {

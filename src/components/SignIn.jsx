@@ -1,110 +1,111 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { AlertCircle, Check, Eye, EyeOff, Info } from "lucide-react";
+import { CircleCheck, Info } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { getRoleHome } from "../utils/roles";
+import { SIGN_IN_PATH, getRoleHome } from "../utils/roles";
 import { flash, prefersReducedMotion } from "../utils/transitions";
+import { Failure, Field, MIN_PASSWORD, SubmitButton, isEmail } from "./AuthForm";
 import FilterTabs from "./FilterTabs";
-import { useIsSlow } from "./States";
 
 const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === "true";
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || "";
 
 // The common password is shown and filled in only when VITE_DEMO_PASSWORD is set.
-const DEMO_ACCOUNTS = [
-  { role: "citizen", email: "citizen@civiccare.com" },
-  { role: "municipal", email: "municipal@civiccare.com" },
-  { role: "electrician", email: "electrician@civiccare.com" },
-  { role: "fieldworker", email: "fieldworker@civiccare.com" },
-];
+const DEMO_ACCOUNTS = {
+  citizen: [{ role: "citizen", email: "citizen@civiccare.com" }],
+  organisation: [
+    { role: "municipal", email: "municipal@civiccare.com" },
+    { role: "electrician", email: "electrician@civiccare.com" },
+    { role: "fieldworker", email: "fieldworker@civiccare.com" },
+  ],
+};
 
-function Field({ id, label, error, children }) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error && (
-        <span className="field__error" id={`${id}-error`} role="alert">
-          {error}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** Sign in or create an account. A visitor who asked for a page behind it is taken there afterwards. */
-export default function SignIn() {
+/**
+ * The form of one of the two sign-in pages. Only citizens can register. A visitor who asked for a
+ * page behind it is taken there afterwards.
+ */
+export default function SignIn({ portal }) {
   const { t } = useTranslation();
   const { login, signup } = useAuth();
   const navigate = useNavigate();
   const { state, key } = useLocation();
-  const next = state?.next;
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const { next, email: knownEmail = "", isNew: startsNew = false, isReset = false } = state || {};
+  const isCitizen = portal === "citizen";
+  const otherPortal = isCitizen ? "organisation" : "citizen";
+  const [isNew, setIsNew] = useState(isCitizen && startsNew);
+  const [form, setForm] = useState({ name: "", email: knownEmail, password: "" });
   const [errors, setErrors] = useState({});
-  const [failure, setFailure] = useState("");
-  const [isPasswordShown, setIsPasswordShown] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [isBusy, setIsBusy] = useState(false);
-  const [isWelcome, setIsWelcome] = useState(false);
-  const isSlow = useIsSlow(isBusy && !isWelcome);
-  const isNew = mode === "signup";
+  const [isDone, setIsDone] = useState(false);
 
-  // "Lodge a complaint" leads here first: show where to go on.
+  // Someone who was sent here in the middle of something can go on typing at once
   useEffect(() => {
-    if (!next) return undefined;
-    const frame = requestAnimationFrame(() => document.getElementById("auth-email")?.focus());
+    if (!next && !knownEmail) return undefined;
+    const frame = requestAnimationFrame(() => document.getElementById(knownEmail ? "auth-password" : "auth-email")?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [next, key]);
+  }, [next, knownEmail, key]);
 
   const field = (name) => ({
-    id: `auth-${name}`,
     name,
-    className: "input",
     value: form[name],
-    "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": errors[name] ? `auth-${name}-error` : undefined,
-    onChange: (event) => {
-      setForm((now) => ({ ...now, [name]: event.target.value }));
+    error: errors[name],
+    onChange: (value) => {
+      setForm((now) => ({ ...now, [name]: value }));
       setErrors((now) => ({ ...now, [name]: "" }));
     },
   });
 
-  function change(next) {
-    setMode(next);
+  function clearMessages() {
     setErrors({});
-    setFailure("");
+    setFailure(null);
   }
 
   function findErrors() {
     const found = {};
     if (isNew && form.name.trim().length < 2) found.name = t("auth.nameError");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) found.email = t("auth.emailError");
+    if (!isEmail(form.email)) found.email = t("auth.emailError");
     if (!form.password) found.password = t("auth.passwordMissing");
-    else if (isNew && form.password.length < 6) found.password = t("auth.passwordShort");
+    else if (isNew && form.password.length < MIN_PASSWORD) found.password = t("auth.passwordShort");
     return found;
   }
 
   /** Shows a tick on the button for a moment, so that it is clear that it worked. */
   function welcome() {
-    setIsWelcome(true);
+    setIsDone(true);
     return new Promise((resolve) => setTimeout(resolve, prefersReducedMotion() ? 0 : 650));
   }
 
   function fillIn(email) {
     setForm((now) => ({ ...now, email, password: DEMO_PASSWORD }));
-    setErrors({});
-    setFailure("");
+    clearMessages();
     flash(document.getElementById("auth-email"));
     if (DEMO_PASSWORD) flash(document.getElementById("auth-password"));
     else document.getElementById("auth-password")?.focus();
   }
 
+  function explain(err) {
+    if (err.code === "WRONG_PORTAL") {
+      return (
+        <>
+          {t(`login.${otherPortal}.wrongPage`)}{" "}
+          <Link to={SIGN_IN_PATH[otherPortal]} state={{ email: form.email.trim() }}>
+            {t("login.goTo", { page: t(`login.${otherPortal}.title`) })}
+          </Link>
+        </>
+      );
+    }
+    if (err.status === 401) return t("auth.failed");
+    if (err.status === 409) return t("auth.exists");
+    return err.message || t("auth.failed");
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
-    setFailure("");
+    clearMessages();
     const found = findErrors();
     setErrors(found);
     const first = Object.keys(found)[0];
@@ -117,27 +118,38 @@ export default function SignIn() {
       const email = form.email.trim();
       const user = isNew
         ? await signup({ name: form.name.trim(), email, password: form.password }, welcome)
-        : await login(email, form.password, welcome);
+        : await login({ email, password: form.password, portal }, welcome);
       navigate(next && user.role === "citizen" ? next : getRoleHome(user.role), { replace: true });
     } catch (err) {
-      setFailure(err.message || t("auth.failed"));
+      setFailure(explain(err));
       setIsBusy(false);
     }
   }
 
   return (
-    <section className="sign-in" aria-label={t("signIn")}>
-      <FilterTabs
-        className="sign-in__modes"
-        label={t("auth.choose")}
-        value={mode}
-        onChange={change}
-        options={[
-          { value: "login", label: t("signIn") },
-          { value: "signup", label: t("createAccount") },
-        ]}
-      />
+    <section className="sign-in" aria-label={t(`login.${portal}.title`)}>
+      {isCitizen && (
+        <FilterTabs
+          className="sign-in__modes"
+          label={t("auth.choose")}
+          value={isNew ? "signup" : "login"}
+          onChange={(mode) => {
+            setIsNew(mode === "signup");
+            clearMessages();
+          }}
+          options={[
+            { value: "login", label: t("signIn") },
+            { value: "signup", label: t("createAccount") },
+          ]}
+        />
+      )}
       <div className="sign-in__body">
+        {isReset && (
+          <p className="banner banner--success" role="status">
+            <CircleCheck size={18} strokeWidth={2} aria-hidden="true" />
+            <span>{t("reset.done")}</span>
+          </p>
+        )}
         {next && (
           <p className="banner banner--info">
             <Info size={18} strokeWidth={2} aria-hidden="true" />
@@ -154,52 +166,19 @@ export default function SignIn() {
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
               >
-                <Field id="auth-name" label={t("fullName")} error={errors.name}>
-                  <input type="text" autoComplete="name" {...field("name")} />
-                </Field>
+                <Field type="text" label={t("fullName")} autoComplete="name" {...field("name")} />
               </m.div>
             )}
           </AnimatePresence>
-          <Field id="auth-email" label={t("email")} error={errors.email}>
-            <input type="email" autoComplete="email" {...field("email")} />
-          </Field>
-          <Field id="auth-password" label={t("password")} error={errors.password}>
-            <span className="input-wrap">
-              <input
-                type={isPasswordShown ? "text" : "password"}
-                autoComplete={isNew ? "new-password" : "current-password"}
-                {...field("password")}
-              />
-              <button
-                type="button"
-                className="input-wrap__btn"
-                aria-label={t(isPasswordShown ? "hidePassword" : "showPassword")}
-                aria-pressed={isPasswordShown}
-                onClick={() => setIsPasswordShown((now) => !now)}
-              >
-                {isPasswordShown ? <EyeOff key="hide" className="fades-in" size={19} aria-hidden="true" /> : <Eye key="show" className="fades-in" size={19} aria-hidden="true" />}
-              </button>
-            </span>
-          </Field>
-          {failure && (
-            <p className="banner banner--danger" role="alert">
-              <AlertCircle size={18} strokeWidth={2} aria-hidden="true" />
-              <span>{failure}</span>
-            </p>
+          <Field type="email" label={t("email")} autoComplete="email" {...field("email")} />
+          <Field isPassword label={t("password")} autoComplete={isNew ? "new-password" : "current-password"} {...field("password")} />
+          {!isNew && (
+            <Link to="/forgot-password" state={{ email: form.email.trim(), portal }} className="sign-in__forgot">
+              {t("auth.forgot")}
+            </Link>
           )}
-          <button
-            type="submit"
-            className={`btn btn-primary btn-wide ${isWelcome ? "is-done" : isBusy ? "is-busy" : ""}`}
-            disabled={isBusy}
-          >
-            {isWelcome && <Check size={19} strokeWidth={3} aria-hidden="true" />}
-            <span key={isWelcome ? "done" : isBusy ? "busy" : mode} className="fades-in">
-              {t(isWelcome ? "auth.done" : isBusy ? "pleaseWait" : isNew ? "createAccount" : "signIn")}
-            </span>
-          </button>
-          <p className="field__hint" role="status">
-            {isSlow ? `${t("loading.wakingTitle")} ${t("loading.wakingText")}` : ""}
-          </p>
+          {failure && <Failure>{failure}</Failure>}
+          <SubmitButton label={t(isNew ? "createAccount" : "signIn")} doneLabel={t("auth.done")} isBusy={isBusy} isDone={isDone} />
         </form>
 
         {SHOW_DEMO && !isNew && (
@@ -208,13 +187,8 @@ export default function SignIn() {
               <strong>{t("demo.title")}</strong> {t(DEMO_PASSWORD ? "demo.text" : "demo.textEmail")}
             </p>
             <div className="demo__roles">
-              {DEMO_ACCOUNTS.map(({ role, email }) => (
-                <button
-                  key={role}
-                  type="button"
-                  aria-pressed={form.email === email}
-                  onClick={() => fillIn(email)}
-                >
+              {DEMO_ACCOUNTS[portal].map(({ role, email }) => (
+                <button key={role} type="button" aria-pressed={form.email === email} onClick={() => fillIn(email)}>
                   {t(`roles.${role}`)}
                 </button>
               ))}
