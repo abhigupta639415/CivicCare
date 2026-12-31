@@ -1,178 +1,148 @@
-import { useEffect, useState } from "react";
-import DashboardLayout from "../../components/DashboardLayout";
-import DataTable from "../../components/DataTable";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AnimatePresence } from "motion/react";
+import { Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { DEPARTMENTS, assignIssue, flagIssue, getIssues, getWorkers, mergeIssues, updateIssueStatus } from "../../api";
-import { Loading } from "../../components/IssueCard";
-import { StatusBadge, PriorityBadge, SlaBadge } from "../../components/Badges";
-import IssueDetailModal from "../../components/IssueDetailModal";
-
-const STATUS_OPTIONS = ["Pending", "In Progress", "Resolved"];
+import useIssues from "../../hooks/useIssues";
+import useSelectedIssue from "../../hooks/useSelectedIssue";
+import DataTable from "../../components/DataTable";
+import FilterTabs from "../../components/FilterTabs";
+import IssueSheet from "../../components/IssueSheet";
+import Page from "../../components/Page";
+import { PriorityBadge, SlaBadge, StatusBadge } from "../../components/Badges";
+import { EmptyState, LoadError, Loading } from "../../components/States";
+import { countByStatus, getAddress, getDeadline, getVotes } from "../../utils/journey";
 
 export default function AllComplaints() {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [issues, setIssues] = useState(null);
   const [workers, setWorkers] = useState([]);
-  const [dept, setDept] = useState("All");
+  const [department, setDepartment] = useState("All");
   const [status, setStatus] = useState("All");
-  const [onlyOverdue, setOnlyOverdue] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
+  const [isShowingHidden, setIsShowingHidden] = useState(false);
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
 
-  async function refresh() {
-    setError("");
-    try {
-      const [all, w] = await Promise.all([
-        getIssues({ includeHidden: showHidden ? "true" : undefined }),
-        getWorkers().catch(() => []),
-      ]);
-      setIssues(all);
-      setWorkers(w);
-    } catch (err) {
-      setError(err.message);
-      setIssues([]);
-    }
-  }
+  const fetchAll = useCallback(() => getIssues({ includeHidden: isShowingHidden ? "true" : undefined }), [isShowingHidden]);
+  const { issues, error, refresh, replace } = useIssues(fetchAll);
+  const { selected, open, close } = useSelectedIssue(issues);
 
-  useEffect(() => { refresh(); }, [showHidden]);
+  useEffect(() => {
+    getWorkers().then(setWorkers).catch(() => {});
+  }, []);
 
-  async function handleUpdateStatus(id, newStatus, note, extras) {
-    await updateIssueStatus(id, newStatus, note, extras);
-    await refresh();
-    setSelected(null);
-  }
-
-  async function handleAssign(id, workerId) {
-    await assignIssue(id, workerId);
-    await refresh();
-    setSelected(null);
-  }
-
-  async function handleFlag(id, payload) {
-    await flagIssue(id, payload);
-    await refresh();
-    setSelected(null);
-  }
-
-  async function handleMerge(primaryId, duplicateId) {
-    await mergeIssues(primaryId, duplicateId);
-    await refresh();
-    setSelected(null);
-  }
-
-  const filtered = issues
-    ? issues.filter((i) => {
-        if (dept !== "All" && i.department !== dept) return false;
-        if (status !== "All" && i.status !== status) return false;
-        if (onlyOverdue && !i.isOverdue) return false;
-        if (search.trim()) {
-          const q = search.toLowerCase();
-          const hit =
-            i.title?.toLowerCase().includes(q) ||
-            i.id?.toLowerCase().includes(q) ||
-            (typeof i.location === "string" ? i.location : i.location?.address || "").toLowerCase().includes(q);
-          if (!hit) return false;
-        }
-        return true;
-      })
-    : [];
+  // Department and search narrow the list first, so the figures on the tabs match what is shown.
+  const narrowed = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    return (issues || []).filter(
+      (issue) =>
+        (department === "All" || issue.department === department) &&
+        (!words || [issue.title, issue.id, getAddress(issue)].some((value) => value?.toLowerCase().includes(words)))
+    );
+  }, [issues, department, search]);
+  const counts = issues ? countByStatus(narrowed) : {}; // No zeros while the list is still coming
+  const rows = narrowed.filter((issue) =>
+    status === "Late" ? getDeadline(issue)?.isLate : status === "All" || issue.status === status
+  );
 
   const columns = [
-    { key: "id", header: "ID" },
     {
       key: "title",
-      header: "Title",
-      render: (i) => (
-        <span style={i.isHidden ? { opacity: 0.65 } : undefined}>
-          {i.title}
-          {i.isHidden && <span className="badge pill-danger" style={{ marginLeft: 6 }}>Hidden</span>}
+      header: t("issue.title"),
+      isLead: true,
+      render: (issue) => (
+        <span className="table__title">
+          <button type="button" onClick={() => open(issue)}>
+            {issue.title}
+          </button>
+          <span className="table__sub small" style={{ display: "block", fontWeight: 400 }}>
+            {issue.id}, {t(`department.${issue.department}`, issue.department)}
+            {issue.isHidden && <span className="badge pill-danger" style={{ marginLeft: "0.5rem" }}>{t("moderate.isHidden")}</span>}
+          </span>
         </span>
       ),
     },
-    { key: "department", header: "Department" },
-    { key: "priority", header: "Priority", render: (i) => <PriorityBadge priority={i.priority} /> },
-    { key: "sla", header: "SLA", render: (i) => <SlaBadge issue={i} /> },
-    { key: "status", header: "Status", render: (i) => <StatusBadge status={i.status} /> },
-    { key: "votes", header: "Votes", render: (i) => `▲ ${i.upvoteCount ?? i.upvotes?.length ?? 0}` },
-    { key: "assignedTo", header: "Assigned To", render: (i) => i.assignedTo || "—" },
-    {
-      key: "actions",
-      header: "Action",
-      render: (i) => (
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelected(i)}>
-          View
-        </button>
-      ),
-    },
+    { key: "priority", header: t("issue.urgency"), render: (issue) => <PriorityBadge priority={issue.priority} /> },
+    { key: "sla", header: t("issue.due"), render: (issue) => <SlaBadge issue={issue} /> },
+    { key: "status", header: t("issue.status"), render: (issue) => <StatusBadge status={issue.status} /> },
+    { key: "assignedTo", header: t("issue.assignedTo"), render: (issue) => issue.assignedTo || <span className="muted">{t("issue.nobody")}</span> },
+    { key: "votes", header: t("issue.votes"), isNumber: true, render: getVotes },
   ];
 
   return (
-    <DashboardLayout title="All Complaints" subtitle="Monitor, filter, assign, moderate, and resolve complaints across departments">
-      {error && <div className="error-banner" role="alert">{error}</div>}
-      {!issues ? (
-        <Loading />
-      ) : (
-        <>
-          <div className="panel" style={{ padding: 16 }}>
-            <div className="filters-row" style={{ marginBottom: 0 }}>
-              <label htmlFor="admin-search" className="sr-only">Search complaints</label>
-              <input
-                id="admin-search"
-                type="search"
-                placeholder="Search ID, title, or location..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ minWidth: 220 }}
-              />
-              <label htmlFor="admin-dept" className="sr-only">Filter by department</label>
-              <select id="admin-dept" value={dept} onChange={(e) => setDept(e.target.value)}>
-                <option value="All">All Departments</option>
-                {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
-              <label htmlFor="admin-status" className="sr-only">Filter by status</label>
-              <select id="admin-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="All">All Statuses</option>
-                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-              <label className="filter-check">
-                <input type="checkbox" checked={onlyOverdue} onChange={(e) => setOnlyOverdue(e.target.checked)} />
-                Overdue SLA only
-              </label>
-              <label className="filter-check">
-                <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
-                Show hidden/spam
-              </label>
-            </div>
-          </div>
-
-          <div className="panel" style={{ padding: 0 }}>
-            <DataTable
-              columns={columns}
-              rows={filtered}
-              rowKey="id"
-              caption="All municipal complaints"
-              emptyText="No complaints match these filters."
-            />
-          </div>
-        </>
-      )}
-
-      {selected && (
-        <IssueDetailModal
-          issue={selected}
-          currentUser={user}
-          isAdmin
-          onClose={() => setSelected(null)}
-          statusOptions={STATUS_OPTIONS}
-          onUpdateStatus={handleUpdateStatus}
-          assignableWorkers={workers}
-          onAssign={handleAssign}
-          onFlag={handleFlag}
-          onMerge={handleMerge}
+    <Page title={t("nav.allComplaints")} subtitle={t("all.subtitle")}>
+      <div className="toolbar">
+        <FilterTabs
+          label={t("mine.filter")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "All", label: t("common.all"), count: counts.total },
+            { value: "Late", label: t("chart.overdue"), count: counts.overdue },
+            { value: "Pending", label: t("status.Pending"), count: counts.pending },
+            { value: "In Progress", label: t("status.In Progress"), count: counts.inProgress },
+            { value: "Resolved", label: t("status.Resolved"), count: counts.resolved },
+          ]}
         />
+        <div className="toolbar__row">
+          <span className="search">
+            <Search size={18} strokeWidth={2} aria-hidden="true" />
+            <input
+              type="search"
+              className="input"
+              aria-label={t("all.search")}
+              placeholder={t("all.search")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </span>
+          <select className="select" aria-label={t("issue.department")} value={department} onChange={(event) => setDepartment(event.target.value)}>
+            <option value="All">{t("all.anyDepartment")}</option>
+            {DEPARTMENTS.map((name) => (
+              <option key={name} value={name}>
+                {t(`department.${name}`)}
+              </option>
+            ))}
+          </select>
+          <label className="check">
+            <input type="checkbox" checked={isShowingHidden} onChange={(event) => setIsShowingHidden(event.target.checked)} />
+            {t("all.showHidden")}
+          </label>
+        </div>
+      </div>
+
+      {error && <LoadError message={error} onRetry={refresh} />}
+      {!issues && !error && <Loading shape="rows" />}
+      {issues && rows.length === 0 && <EmptyState title={t("all.noneTitle")} text={t("all.noneText")} />}
+      {rows.length > 0 && (
+        <div className="panel">
+          <DataTable columns={columns} rows={rows} caption={t("nav.allComplaints")} />
+        </div>
       )}
-    </DashboardLayout>
+
+      <AnimatePresence>
+        {selected && (
+          <IssueSheet
+            key={selected.id}
+            issue={selected}
+            currentUser={user}
+            workers={workers}
+            onClose={close}
+            onUpdateStatus={async (id, next, note, extras) =>
+              replace(await updateIssueStatus(id, next, note, { ...extras, actorName: user.name }))
+            }
+            onAssign={async (id, workerId) => replace(await assignIssue(id, workerId))}
+            onFlag={async (id, payload) => {
+              await flagIssue(id, payload);
+              await refresh();
+            }}
+            onMerge={async (primaryId, duplicateId) => {
+              await mergeIssues(primaryId, duplicateId);
+              await refresh();
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </Page>
   );
 }

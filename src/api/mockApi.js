@@ -88,7 +88,7 @@ const sampleIssues = [
     upvotes: ["u5"],
     createdAt: daysAgo(6),
     updatedAt: daysAgo(6),
-    images: ["https://images.unsplash.com/photo-1604871000636-074fa5117945?w=600&q=60"],
+    images: ["/samples/pothole.svg"],
     timeline: [{ status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(6) }],
     resolutionProof: { images: [], note: "", resolvedAt: null },
     citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
@@ -111,7 +111,7 @@ const sampleIssues = [
     upvotes: ["u5", "u6"],
     createdAt: daysAgo(4),
     updatedAt: daysAgo(1),
-    images: ["https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=600&q=60"],
+    images: ["/samples/garbage.svg"],
     timeline: [
       { status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(4) },
       { status: "In Progress", by: "Anil Verma", note: "Assigned to field worker Manoj Yadav", at: daysAgo(1) },
@@ -137,7 +137,7 @@ const sampleIssues = [
     upvotes: [],
     createdAt: daysAgo(3),
     updatedAt: daysAgo(2),
-    images: ["https://images.unsplash.com/photo-1542401886-65d6c61db217?w=600&q=60"],
+    images: ["/samples/light.svg"],
     timeline: [
       { status: "Pending", by: "Amit Singh", note: "Issue reported by citizen", at: daysAgo(3) },
       { status: "In Progress", by: "Anil Verma", note: "Assigned to electrician Suresh Kumar", at: daysAgo(2) },
@@ -163,14 +163,14 @@ const sampleIssues = [
     upvotes: ["u1"],
     createdAt: daysAgo(10),
     updatedAt: daysAgo(7),
-    images: ["https://images.unsplash.com/photo-1591926092569-e0f0c1660c4f?w=600&q=60"],
+    images: ["/samples/water.svg"],
     timeline: [
       { status: "Pending", by: "Priya Mehta", note: "Issue reported by citizen", at: daysAgo(10) },
       { status: "In Progress", by: "Manoj Yadav", note: "Field worker dispatched", at: daysAgo(9) },
       { status: "Resolved", by: "Manoj Yadav", note: "Pipe repaired and leakage stopped", at: daysAgo(7) },
     ],
     resolutionProof: {
-      images: ["https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=60"],
+      images: ["/samples/water-fixed.svg"],
       note: "Joint replaced and tested under pressure.",
       resolvedAt: daysAgo(7),
     },
@@ -194,7 +194,7 @@ const sampleIssues = [
     upvotes: [],
     createdAt: daysAgo(2),
     updatedAt: daysAgo(2),
-    images: ["https://images.unsplash.com/photo-1620121478247-ec786b9be2fa?w=600&q=60"],
+    images: ["/samples/drain.svg"],
     timeline: [{ status: "Pending", by: "Riya Sharma", note: "Issue reported by citizen", at: daysAgo(2) }],
     resolutionProof: { images: [], note: "", resolvedAt: null },
     citizenConfirmation: { confirmed: false, reopened: false, feedback: "", rating: null },
@@ -217,7 +217,7 @@ const sampleIssues = [
     upvotes: ["u1", "u6"],
     createdAt: daysAgo(2),
     updatedAt: daysAgo(1),
-    images: ["https://images.unsplash.com/photo-1473445730015-841f29a9490b?w=600&q=60"],
+    images: ["/samples/wire.svg"],
     timeline: [
       { status: "Pending", by: "Amit Singh", note: "Issue reported by citizen", at: daysAgo(2) },
       { status: "In Progress", by: "Suresh Kumar", note: "Electrician en route with safety gear", at: daysAgo(1) },
@@ -542,8 +542,8 @@ export async function checkDuplicates() {
   return [];
 }
 
-export async function classifyPreview(text = "") {
-  const t = text.toLowerCase();
+export async function classifyPreview({ title = "", description = "", category = "" } = {}) {
+  const t = `${title} ${description}`.toLowerCase();
   if (/wire|shock|light|pole|तार|बिजली|लाइट/.test(t)) {
     return { category: "Streetlight / Electrical", priority: /live|wire|spark|करंट/.test(t) ? "Critical" : "High", department: "Electrical", reason: "Electrical keyword match" };
   }
@@ -559,7 +559,8 @@ export async function classifyPreview(text = "") {
   if (/garbage|trash|कचरा|गंदगी/.test(t)) {
     return { category: "Garbage / Sanitation", priority: "Medium", department: "Sanitation", reason: "Sanitation keyword match" };
   }
-  return { category: "Other", priority: "Low", department: "General", reason: "Default fallback" };
+  const picked = category || "Other";
+  return { category: picked, priority: "Low", department: CATEGORY_DEPARTMENT[picked], reason: "No keyword matched" };
 }
 
 export async function reverseGeocode(lat, lng) {

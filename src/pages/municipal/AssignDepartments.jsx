@@ -1,82 +1,72 @@
 import { useEffect, useState } from "react";
-import DashboardLayout from "../../components/DashboardLayout";
+import { useTranslation } from "react-i18next";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useAuth } from "../../context/AuthContext";
-import { getIssues, getWorkers, assignIssue } from "../../api";
-import { Loading, EmptyState } from "../../components/IssueCard";
-import { PriorityBadge, SlaBadge } from "../../components/Badges";
-import IssueDetailModal from "../../components/IssueDetailModal";
+import { assignIssue, getIssues, getWorkers } from "../../api";
+import useIssues from "../../hooks/useIssues";
+import useSelectedIssue from "../../hooks/useSelectedIssue";
+import IssueCard from "../../components/IssueCard";
+import IssueSheet, { WorkerPicker } from "../../components/IssueSheet";
+import Page from "../../components/Page";
+import { EmptyState, LoadError, Loading } from "../../components/States";
+import { byDeadline } from "../../utils/journey";
+import { easeOut } from "../../components/Motion";
+
+const fetchPending = () => getIssues({ status: "Pending" });
+
+const canDo = (worker, issue) => (issue.department === "Electrical") === (worker.role === "electrician");
 
 export default function AssignDepartments() {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [issues, setIssues] = useState(null);
   const [workers, setWorkers] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
+  const { issues, error, refresh } = useIssues(fetchPending);
+  const { selected, open, close } = useSelectedIssue(issues);
 
-  async function refresh() {
-    setError("");
-    try {
-      const [all, w] = await Promise.all([getIssues({ status: "Pending" }), getWorkers()]);
-      setIssues(all);
-      setWorkers(w);
-    } catch (err) {
-      setError(err.message);
-      setIssues([]);
-    }
-  }
-
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    getWorkers().then(setWorkers).catch(() => {});
+  }, []);
 
   async function handleAssign(id, workerId) {
     await assignIssue(id, workerId);
     await refresh();
-    setSelected(null);
   }
 
-  return (
-    <DashboardLayout title="Assign to Departments" subtitle="Route unassigned complaints to the right field staff">
-      {error && <div className="error-banner" role="alert">{error}</div>}
-      {!issues ? (
-        <Loading />
-      ) : issues.length === 0 ? (
-        <EmptyState icon="✅" text="No pending complaints — everything is assigned!" />
-      ) : (
-        <div className="issue-grid">
-          {issues.map((issue) => (
-            <div key={issue.id} className="issue-card">
-              <img src={issue.images?.[0] || issue.image} alt={issue.title} />
-              <div className="body">
-                <h4>{issue.title}</h4>
-                <div className="loc">📍 {typeof issue.location === "string" ? issue.location : issue.location?.address || issue.locationText}</div>
-                <p className="desc">{issue.department} Department</p>
-                <div className="meta-row">
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <PriorityBadge priority={issue.priority} />
-                    <SlaBadge issue={issue} />
-                  </div>
-                  <span>{issue.id}</span>
-                </div>
-                <button className="btn btn-primary btn-sm" onClick={() => setSelected(issue)}>
-                  Assign Worker
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+  const waiting = [...(issues || [])].sort(byDeadline);
+  const workersFor = (issue) => workers.filter((worker) => canDo(worker, issue));
 
-      {selected && (
-        <IssueDetailModal
-          issue={selected}
-          currentUser={user}
-          isAdmin
-          onClose={() => setSelected(null)}
-          assignableWorkers={workers.filter((w) =>
-            selected.department === "Electrical" ? w.role === "electrician" : true
-          )}
-          onAssign={handleAssign}
-        />
-      )}
-    </DashboardLayout>
+  return (
+    <Page title={t("nav.assignDepartments")} subtitle={issues ? t("assign.waiting", { count: waiting.length }) : t("assign.subtitle")}>
+      {error && <LoadError message={error} onRetry={refresh} />}
+      {!issues && !error && <Loading />}
+      {issues?.length === 0 && <EmptyState title={t("assign.emptyTitle")} text={t("assign.emptyText")} />}
+      <ul className="cards">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {waiting.map((issue) => (
+            <m.li
+              key={issue.id}
+              layout
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              /* Sent on its way: the card drives off the board */
+              exit={{ x: "60vw", opacity: 0, transition: { duration: 0.5, ease: [0.6, 0, 0.85, 0.4] } }}
+              transition={{ duration: 0.4, ease: easeOut }}
+            >
+              <IssueCard issue={issue} onOpen={open}>
+                <div className="issue-card__action">
+                  <WorkerPicker issue={issue} workers={workersFor(issue)} onAssign={handleAssign} />
+                </div>
+              </IssueCard>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      <AnimatePresence>
+        {selected && (
+          <IssueSheet key={selected.id} issue={selected} currentUser={user} workers={workersFor(selected)} onClose={close} onAssign={handleAssign} />
+        )}
+      </AnimatePresence>
+    </Page>
   );
 }

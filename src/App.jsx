@@ -1,77 +1,60 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { lazy } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import AppShell from "./components/AppShell";
 import { useAuth } from "./context/AuthContext";
+import { getRoleHome } from "./utils/roles";
 import Login from "./pages/Login";
-
-import CitizenDashboard from "./pages/citizen/CitizenDashboard";
-import ReportIssue from "./pages/citizen/ReportIssue";
-import MyComplaints from "./pages/citizen/MyComplaints";
-
-import MunicipalOverview from "./pages/municipal/MunicipalOverview";
-import AllComplaints from "./pages/municipal/AllComplaints";
-import AssignDepartments from "./pages/municipal/AssignDepartments";
-
-import ElectricianTasks from "./pages/electrician/ElectricianTasks";
-import ElectricianCompleted from "./pages/electrician/ElectricianCompleted";
-
-import FieldworkerTasks from "./pages/fieldworker/FieldworkerTasks";
-import FieldworkerCompleted from "./pages/fieldworker/FieldworkerCompleted";
-import PublicMap from "./pages/PublicMap";
 import InfoPage from "./pages/InfoPage";
 import NotFound from "./pages/NotFound";
 
-const ROLE_HOME = {
-  citizen: "/citizen",
-  municipal: "/municipal",
-  electrician: "/electrician",
-  fieldworker: "/fieldworker",
-};
+// Everything behind the first page loads when it is opened. The map library alone is larger than
+// the rest of the app, and most visits never need it.
+const PublicMap = lazy(() => import("./pages/PublicMap"));
+const CitizenDashboard = lazy(() => import("./pages/citizen/CitizenDashboard"));
+const ReportIssue = lazy(() => import("./pages/citizen/ReportIssue"));
+const MyComplaints = lazy(() => import("./pages/citizen/MyComplaints"));
+const MunicipalOverview = lazy(() => import("./pages/municipal/MunicipalOverview"));
+const AllComplaints = lazy(() => import("./pages/municipal/AllComplaints"));
+const AssignDepartments = lazy(() => import("./pages/municipal/AssignDepartments"));
+const WorkerTasks = lazy(() => import("./pages/worker/WorkerTasks"));
+const CompletedJobs = lazy(() => import("./pages/worker/CompletedJobs"));
 
-function ProtectedRoute({ allow, children }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
+function Only({ role, children }) {
+  const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
-  if (allow && !allow.includes(user.role)) return <Navigate to={ROLE_HOME[user.role]} replace />;
+  if (user.role !== role) return <Navigate to={getRoleHome(user.role)} replace />;
   return children;
 }
 
+const PAGES = {
+  citizen: { "": <CitizenDashboard />, report: <ReportIssue />, complaints: <MyComplaints />, map: <PublicMap /> },
+  municipal: { "": <MunicipalOverview />, issues: <AllComplaints />, assign: <AssignDepartments />, map: <PublicMap /> },
+  electrician: { "": <WorkerTasks />, completed: <CompletedJobs /> },
+  fieldworker: { "": <WorkerTasks />, completed: <CompletedJobs /> },
+};
+
+const INFO_PAGES = ["about", "help", "accessibility", "privacy", "terms"];
+
 export default function App() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
+  const { user } = useAuth();
+  const home = user ? getRoleHome(user.role) : "/login";
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to={ROLE_HOME[user.role]} replace /> : <Login />} />
-      <Route path="/map" element={<PublicMap />} />
-      <Route path="/" element={<Navigate to={user ? ROLE_HOME[user.role] : "/login"} replace />} />
-
-      {/* Citizen */}
-      <Route path="/citizen" element={<ProtectedRoute allow={["citizen"]}><CitizenDashboard /></ProtectedRoute>} />
-      <Route path="/citizen/report" element={<ProtectedRoute allow={["citizen"]}><ReportIssue /></ProtectedRoute>} />
-      <Route path="/citizen/complaints" element={<ProtectedRoute allow={["citizen"]}><MyComplaints /></ProtectedRoute>} />
-      <Route path="/citizen/map" element={<ProtectedRoute allow={["citizen"]}><PublicMap /></ProtectedRoute>} />
-
-      {/* Municipal Admin */}
-      <Route path="/municipal" element={<ProtectedRoute allow={["municipal"]}><MunicipalOverview /></ProtectedRoute>} />
-      <Route path="/municipal/issues" element={<ProtectedRoute allow={["municipal"]}><AllComplaints /></ProtectedRoute>} />
-      <Route path="/municipal/assign" element={<ProtectedRoute allow={["municipal"]}><AssignDepartments /></ProtectedRoute>} />
-      <Route path="/municipal/map" element={<ProtectedRoute allow={["municipal"]}><PublicMap /></ProtectedRoute>} />
-
-      {/* Electrician */}
-      <Route path="/electrician" element={<ProtectedRoute allow={["electrician"]}><ElectricianTasks /></ProtectedRoute>} />
-      <Route path="/electrician/completed" element={<ProtectedRoute allow={["electrician"]}><ElectricianCompleted /></ProtectedRoute>} />
-
-      {/* Field Worker */}
-      <Route path="/fieldworker" element={<ProtectedRoute allow={["fieldworker"]}><FieldworkerTasks /></ProtectedRoute>} />
-      <Route path="/fieldworker/completed" element={<ProtectedRoute allow={["fieldworker"]}><FieldworkerCompleted /></ProtectedRoute>} />
-
-      {/* Static informational pages */}
-      <Route path="/about" element={<InfoPage page="about" />} />
-      <Route path="/help" element={<InfoPage page="help" />} />
-      <Route path="/accessibility" element={<InfoPage page="accessibility" />} />
-      <Route path="/privacy" element={<InfoPage page="privacy" />} />
-      <Route path="/terms" element={<InfoPage page="terms" />} />
-
-      <Route path="*" element={<NotFound />} />
+      <Route element={<AppShell />}>
+        <Route path="/" element={<Navigate to={home} replace />} />
+        <Route path="/login" element={user ? <Navigate to={home} replace /> : <Login />} />
+        <Route path="/map" element={<PublicMap />} />
+        {Object.entries(PAGES).flatMap(([role, pages]) =>
+          Object.entries(pages).map(([path, page]) => (
+            <Route key={`${role}/${path}`} path={`/${role}/${path}`} element={<Only role={role}>{page}</Only>} />
+          ))
+        )}
+        {INFO_PAGES.map((page) => (
+          <Route key={page} path={`/${page}`} element={<InfoPage page={page} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
   );
 }

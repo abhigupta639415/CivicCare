@@ -1,14 +1,12 @@
 import React from "react";
-import { AlertCircle } from "lucide-react";
+import i18n from "../i18n";
+import Roller from "./Roller";
 
 export default class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, message: "" };
-  }
+  state = { hasError: false };
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, message: error?.message || "Something went wrong." };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   componentDidCatch(error, info) {
@@ -16,33 +14,16 @@ export default class ErrorBoundary extends React.Component {
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="portal-shell">
-          <main className="portal-main">
-            <div className="portal-container" style={{ maxWidth: 520, textAlign: "center" }}>
-              <div className="panel">
-                <div className="empty-icon-wrap danger" aria-hidden="true">
-                  <AlertCircle size={24} strokeWidth={1.75} />
-                </div>
-                <h1 style={{ fontSize: "1.5rem", margin: "0 0 8px", color: "var(--text)" }}>
-                  Something went wrong
-                </h1>
-                <p className="muted-sm" style={{ marginBottom: 20 }}>{this.state.message}</p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ width: "auto" }}
-                  onClick={() => window.location.reload()}
-                >
-                  Reload Page
-                </button>
-              </div>
-            </div>
-          </main>
-        </div>
-      );
-    }
-    return this.props.children;
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <main className="wrap lost">
+        <Roller isResting />
+        <h1>{i18n.t("crash.title")}</h1>
+        <p>{i18n.t("crash.text")}</p>
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+          {i18n.t("crash.reload")}
+        </button>
+      </main>
+    );
   }
 }

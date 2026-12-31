@@ -1,46 +1,40 @@
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { WifiOff, RefreshCw } from "lucide-react";
+import { RefreshCw, WifiOff } from "lucide-react";
 import { createIssue } from "../api";
+import { useAuth } from "../context/AuthContext";
 import { flushOfflineQueue, getOfflineQueue } from "../utils/offlineQueue";
-import UtilityBar from "./UtilityBar";
-import Header from "./Header";
-import NavBar from "./NavBar";
-import Breadcrumb from "./Breadcrumb";
+import DisplayControls from "./DisplayControls";
 import Footer from "./Footer";
-import Toast from "./Toast";
+import Header, { TabBar } from "./Header";
+import { Loading } from "./States";
+import { useToast } from "./Toast";
 
-export default function AppShell({
-  title,
-  subtitle = "",
-  breadcrumbs = [],
-  fullWidth = false,
-  hideNav = false,
-  children,
-}) {
+/** Reports written without a connection wait here and are sent once there is one. */
+function OfflineQueue() {
   const { t } = useTranslation();
-  const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
-  const [queueCount, setQueueCount] = useState(() => getOfflineQueue().length);
-  const [syncMsg, setSyncMsg] = useState("");
+  const toast = useToast();
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [count, setCount] = useState(() => getOfflineQueue().length);
+  const [isSending, setIsSending] = useState(false);
 
-  async function syncQueue() {
+  const send = useCallback(async () => {
     if (!navigator.onLine) return;
-    const res = await flushOfflineQueue(createIssue);
-    setQueueCount(res.remaining);
-    if (res.synced > 0) {
-      setSyncMsg(`Synced ${res.synced} offline report(s).`);
-      setTimeout(() => setSyncMsg(""), 4000);
-    }
-  }
+    setIsSending(true);
+    const { synced, remaining } = await flushOfflineQueue(createIssue);
+    setIsSending(false);
+    setCount(remaining);
+    if (synced > 0) toast(t("offline.sent", { count: synced }));
+  }, [t, toast]);
 
   useEffect(() => {
     const onOnline = () => {
-      setOnline(true);
-      syncQueue();
+      setIsOnline(true);
+      send();
     };
-    const onOffline = () => setOnline(false);
-    const onQueue = (e) => setQueueCount(e.detail ?? getOfflineQueue().length);
-
+    const onOffline = () => setIsOnline(false);
+    const onQueue = (event) => setCount(event.detail ?? getOfflineQueue().length);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("civiccare:queue-updated", onQueue);
@@ -49,53 +43,64 @@ export default function AppShell({
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("civiccare:queue-updated", onQueue);
     };
-  }, []);
+  }, [send]);
+
+  if (isOnline && count === 0) return null;
+  const Icon = isOnline ? RefreshCw : WifiOff;
 
   return (
-    <div className="portal-shell">
-      <UtilityBar />
+    <div className="queue" data-online={isOnline} role="status">
+      <div className="wrap">
+        <Icon size={18} strokeWidth={2} aria-hidden="true" />
+        {isOnline ? t("offline.queued", { count }) : t("offline.banner")}
+        {isOnline && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={send} disabled={isSending}>
+            {t(isSending ? "offline.sending" : "offline.sendNow")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The frame that stays in place while pages change inside it. */
+export default function AppShell() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const isFlush = pathname === "/login" || pathname.endsWith("/map");
+
+  useEffect(() => {
+    // In braces: newer browsers return a promise here, which React would take for a clean-up function.
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+
+  return (
+    <div className={`shell ${user ? "has-tabbar" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        {t("skipToMain")}
+      </a>
+      <div className="strip">
+        <div className="wrap">
+          <span>{t("prototypeNote")}</span>
+          <DisplayControls />
+        </div>
+      </div>
       <Header />
-      {!hideNav && <NavBar />}
-      {breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} />}
-
-      {!online && (
-        <div className="offline-banner" role="status" aria-live="polite">
-          <div className="portal-container offline-inner">
-            <span className="inline-icon-text">
-              <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
-              {t("offlineBanner")}
-            </span>
-          </div>
-        </div>
-      )}
-      {online && queueCount > 0 && (
-        <div className="offline-banner info" role="status" aria-live="polite">
-          <div className="portal-container offline-inner">
-            <span className="inline-icon-text">
-              <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />
-              {t("queuedCount", { count: queueCount })}
-            </span>
-            <button type="button" className="btn btn-primary btn-sm" style={{ width: "auto" }} onClick={syncQueue}>
-              {t("syncNow")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <main id="main-content" className={`portal-main ${fullWidth ? "is-full" : ""}`} tabIndex={-1}>
-        <div className={fullWidth ? "portal-fluid" : "portal-container"}>
-          {title && (
-            <div className="page-heading">
-              <h1>{title}</h1>
-              {subtitle && <p className="page-subtitle">{subtitle}</p>}
+      <OfflineQueue />
+      <main id="main-content" className={`main ${isFlush ? "main--flush" : ""}`} tabIndex={-1}>
+        <Suspense
+          fallback={
+            <div className="wrap" style={{ paddingBlock: "2rem" }}>
+              <Loading />
             </div>
-          )}
-          {children}
-        </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
-
-      <Toast message={syncMsg} type="success" onClose={() => setSyncMsg("")} />
       <Footer />
+      {user && <TabBar />}
     </div>
   );
 }

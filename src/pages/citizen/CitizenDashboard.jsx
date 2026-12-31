@@ -1,119 +1,92 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import DashboardLayout from "../../components/DashboardLayout";
-import StatCard from "../../components/StatCard";
+import { AnimatePresence } from "motion/react";
+import { CheckCircle2, ClipboardList, Hourglass, Wrench } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { confirmResolution, getIssues, toggleUpvote } from "../../api";
-import { IssueCard, Loading, EmptyState } from "../../components/IssueCard";
-import IssueDetailModal from "../../components/IssueDetailModal";
+import useIssues from "../../hooks/useIssues";
+import useSelectedIssue from "../../hooks/useSelectedIssue";
+import { countByStatus, needsConfirmation } from "../../utils/journey";
+import IssueCard from "../../components/IssueCard";
+import IssueSheet from "../../components/IssueSheet";
+import Page from "../../components/Page";
+import { MilestoneRow } from "../../components/Milestone";
+import { EmptyState, LoadError, Loading } from "../../components/States";
+
+const fetchMine = () => getIssues({ reporterId: "me" });
 
 export default function CitizenDashboard() {
-  const { user } = useAuth();
   const { t } = useTranslation();
-  const [issues, setIssues] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
+  const { user } = useAuth();
+  const { issues, error, refresh, replace } = useIssues(fetchMine);
+  const { selected, open, close } = useSelectedIssue(issues);
 
-  useEffect(() => {
-    getIssues({ reporterId: "me" })
-      .then(setIssues)
-      .catch((err) => {
-        setError(err.message);
-        setIssues([]);
-      });
-  }, [user.id]);
+  const handleUpvote = useCallback(async (id) => replace(await toggleUpvote(id, user.id)), [replace, user.id]);
+  const handleConfirm = async (id, answer) => replace(await confirmResolution(id, answer));
 
-  async function handleUpvote(id) {
-    const updated = await toggleUpvote(id, user.id);
-    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-    if (selected?.id === id) setSelected(updated);
-  }
-
-  async function handleConfirm(id, payload) {
-    const updated = await confirmResolution(id, payload);
-    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-    setSelected(updated);
-  }
-
-  const counts = issues
-    ? {
-        total: issues.length,
-        pending: issues.filter((i) => i.status === "Pending").length,
-        progress: issues.filter((i) => i.status === "In Progress" || i.status === "Assigned").length,
-        resolved: issues.filter((i) => i.status === "Resolved").length,
-      }
-    : null;
+  const counts = countByStatus(issues || []);
+  const waiting = (issues || []).filter(needsConfirmation);
+  const openCount = counts.total - counts.resolved;
 
   return (
-    <DashboardLayout
+    <Page
       title={t("citizenWelcome", { name: user.name.split(" ")[0] })}
-      subtitle={t("citizenSubtitle")}
+      subtitle={issues ? t(openCount ? "home.open" : "home.nothingOpen", { count: openCount }) : t("citizenSubtitle")}
     >
-      {error && <div className="error-banner" role="alert">{error}</div>}
-      {!counts ? (
-        <Loading />
-      ) : (
+      {error && <LoadError message={error} onRetry={refresh} />}
+      {!issues && !error && <Loading />}
+      {issues?.length === 0 && (
+        <EmptyState title={t("home.emptyTitle")} text={t("home.emptyText")}>
+          <Link to="/citizen/report" className="btn btn-signal">
+            {t("nav.reportIssue")}
+          </Link>
+        </EmptyState>
+      )}
+      {issues?.length > 0 && (
         <>
-          <div className="stat-grid">
-            <StatCard label={t("stats.totalReported")} value={counts.total} />
-            <StatCard label={t("stats.pending")} value={counts.pending} variant="pending" />
-            <StatCard label={t("stats.inProgress")} value={counts.progress} variant="progress" />
-            <StatCard label={t("stats.resolved")} value={counts.resolved} variant="resolved" />
-          </div>
+          <MilestoneRow
+            label={t("home.figures")}
+            items={[
+              { label: t("stats.totalReported"), value: counts.total, color: "var(--pin-total)", icon: ClipboardList },
+              { label: t("status.Pending"), value: counts.pending, color: "var(--pin-medium)", icon: Hourglass },
+              { label: t("status.In Progress"), value: counts.inProgress, color: "var(--pin-progress)", icon: Wrench },
+              { label: t("status.Resolved"), value: counts.resolved, color: "var(--pin-fixed)", icon: CheckCircle2 },
+            ]}
+          />
 
-          <section className="panel" aria-labelledby="quick-actions-h">
-            <div className="panel-header">
-              <h2 id="quick-actions-h">{t("common.quickActions")}</h2>
+          {waiting.length > 0 && (
+            <div className="ask">
+              <CheckCircle2 size={26} strokeWidth={2} aria-hidden="true" />
+              <p>
+                <strong>{t("home.askTitle", { count: waiting.length })}</strong> {waiting[0].title}
+              </p>
+              <button type="button" className="btn btn-primary" onClick={() => open(waiting[0])}>
+                {t("home.askButton")}
+              </button>
             </div>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link to="/citizen/report" className="btn btn-primary" style={{ width: "auto" }}>
-                {t("nav.reportIssue")}
-              </Link>
-              <Link to="/citizen/complaints" className="btn btn-outline">
-                {t("nav.myComplaints")}
-              </Link>
-              <Link to="/citizen/map" className="btn btn-outline">
-                {t("nav.publicMap")}
-              </Link>
-            </div>
-          </section>
+          )}
 
-          <section aria-labelledby="recent-reports-h">
-            <div className="panel-header">
-              <h2 id="recent-reports-h">{t("common.recentReports")}</h2>
-              <Link to="/citizen/complaints" style={{ fontSize: "0.875rem", fontWeight: 700 }}>
-                {t("common.viewAll")} →
-              </Link>
+          <section aria-labelledby="recent">
+            <div className="section-head">
+              <h2 id="recent">{t("common.recentReports")}</h2>
+              <Link to="/citizen/complaints">{t("common.viewAll")}</Link>
             </div>
-            {issues.length === 0 ? (
-              <EmptyState icon="□" text="You haven't reported any issues yet." />
-            ) : (
-              <div className="issue-grid">
-                {issues.slice(0, 3).map((issue) => (
-                  <IssueCard
-                    key={issue.id}
-                    issue={issue}
-                    currentUserId={user.id}
-                    onUpvote={handleUpvote}
-                    onClick={() => setSelected(issue)}
-                  />
-                ))}
-              </div>
-            )}
+            <ul className="cards">
+              {issues.slice(0, 3).map((issue) => (
+                <li key={issue.id}>
+                  <IssueCard issue={issue} currentUserId={user.id} onOpen={open} onUpvote={handleUpvote} />
+                </li>
+              ))}
+            </ul>
           </section>
         </>
       )}
-
-      {selected && (
-        <IssueDetailModal
-          issue={selected}
-          currentUser={user}
-          onClose={() => setSelected(null)}
-          onConfirm={handleConfirm}
-          onUpvote={handleUpvote}
-        />
-      )}
-    </DashboardLayout>
+      <AnimatePresence>
+        {selected && (
+          <IssueSheet key={selected.id} issue={selected} currentUser={user} onClose={close} onConfirm={handleConfirm} onUpvote={handleUpvote} />
+        )}
+      </AnimatePresence>
+    </Page>
   );
 }
