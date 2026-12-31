@@ -1,6 +1,5 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import * as m from "motion/react-m";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHome } from "../utils/roles";
@@ -8,26 +7,17 @@ import BrandMark from "./BrandMark";
 import DisplayControls from "./DisplayControls";
 import NotificationBell from "./NotificationBell";
 import Popover from "./Popover";
-import { settle } from "./Motion";
-import { NAV, PUBLIC_NAV } from "./navigation";
+import { INFO_NAV, NAV, PUBLIC_NAV, REPORT_PATH } from "./navigation";
 
-const reportPath = "/citizen/report";
-
-function MainNav({ items }) {
+/** The one main action. A visitor signs in first and is then taken to the form. */
+export function LodgeButton({ className = "", kind }) {
+  const { user } = useAuth();
   const { t } = useTranslation();
+  const path = kind ? `${REPORT_PATH}?kind=${kind}` : REPORT_PATH;
   return (
-    <nav className="nav" aria-label={t("nav.label")}>
-      {items.map(({ to, key, end }) => (
-        <NavLink key={to} to={to} end={end}>
-          {({ isActive }) => (
-            <>
-              {t(key)}
-              {isActive && <m.span layoutId="nav-line" className="nav__line" transition={settle} />}
-            </>
-          )}
-        </NavLink>
-      ))}
-    </nav>
+    <Link to={user ? path : "/login"} state={user ? undefined : { next: path }} className={`btn btn-signal ${className}`}>
+      {t("nav.reportIssue")}
+    </Link>
   );
 }
 
@@ -43,10 +33,10 @@ function AccountMenu() {
           <button type="button" className="account" aria-label={t("account.label", { name: user.name })} {...props}>
             <span className="avatar" aria-hidden="true" data-letter={user.name.trim().charAt(0).toUpperCase()} />
             <span>{user.name.split(" ")[0]}</span>
-            <ChevronDown size={16} strokeWidth={2.25} aria-hidden="true" />
+            <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" className="icon-btn account--guest" aria-label={t("common.menu")} {...props}>
+          <button type="button" className="icon-btn" aria-label={t("common.menu")} {...props}>
             <Menu size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         )
@@ -66,7 +56,7 @@ function AccountMenu() {
             <DisplayControls />
           </div>
           <div className="account-menu__links">
-            {(user ? PUBLIC_NAV.slice(1) : PUBLIC_NAV).map(({ to, key }) => (
+            {(user ? INFO_NAV : PUBLIC_NAV).map(({ to, key }) => (
               <Link key={to} to={to}>
                 {t(key)}
               </Link>
@@ -93,47 +83,55 @@ function AccountMenu() {
 export default function Header() {
   const { user } = useAuth();
   const { t } = useTranslation();
-  const items = user ? (NAV[user.role] || []).filter((item) => !item.isReport) : PUBLIC_NAV;
+  const { pathname } = useLocation();
+  // The main action is a button of its own up here, so it is not in the menu bar as well
+  const items = user ? (NAV[user.role] || []).filter(({ to }) => to !== REPORT_PATH) : PUBLIC_NAV;
+  // Not on the form itself, nor on the first page, which has the button in its banner
+  const canLodge = pathname !== REPORT_PATH && (user ? user.role === "citizen" : pathname !== "/login");
 
   return (
-    <header className="header">
-      <div className="wrap">
-        <Link to={user ? getRoleHome(user.role) : "/login"} className="brand">
-          <BrandMark size={34} />
-          {t("appName")}
-        </Link>
-        <MainNav items={items} />
-        <div className="header__actions">
-          {user?.role === "citizen" && (
-            <Link to={reportPath} className="btn btn-signal btn-sm header__report">
-              {t("nav.reportIssue")}
-            </Link>
-          )}
-          {user && <NotificationBell />}
-          <div className={user ? undefined : "only-narrow"}>
-            <AccountMenu />
+    <>
+      <header className="masthead">
+        <div className="wrap">
+          <Link to={user ? getRoleHome(user.role) : "/login"} className="brand">
+            <BrandMark>
+              <span className="brand__line">{t("appLine")}</span>
+            </BrandMark>
+          </Link>
+          <div className="masthead__actions">
+            {canLodge && <LodgeButton className="masthead__wide" />}
+            {user && <NotificationBell />}
+            <div className={user ? undefined : "only-narrow"}>
+              <AccountMenu />
+            </div>
           </div>
         </div>
+      </header>
+      <div className="menubar">
+        <div className="wrap">
+          <nav className="nav" aria-label={t("nav.label")}>
+            {items.map(({ to, key, end }) => (
+              <NavLink key={to} to={to} end={end}>
+                {t(key)}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
       </div>
-    </header>
+    </>
   );
 }
 
-/** The same places at the bottom of the screen, within reach of a thumb. */
+/** The same places at the bottom of the screen on a phone. */
 export function TabBar() {
   const { user } = useAuth();
   const { t } = useTranslation();
   return (
     <nav className="tabbar" aria-label={t("nav.label")}>
-      {(NAV[user.role] || []).map(({ to, key, short, icon: Icon, end, isReport }) => (
-        <NavLink key={to} to={to} end={end} className={isReport ? "tabbar__report" : undefined}>
-          {({ isActive }) => (
-            <>
-              {isActive && !isReport && <m.span layoutId="tab-line" className="tabbar__line" transition={settle} />}
-              <Icon size={22} strokeWidth={2} aria-hidden="true" />
-              {t(short || key)}
-            </>
-          )}
+      {(NAV[user.role] || []).map(({ to, key, short, icon: Icon, end }) => (
+        <NavLink key={to} to={to} end={end}>
+          <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
+          {t(short || key)}
         </NavLink>
       ))}
     </nav>

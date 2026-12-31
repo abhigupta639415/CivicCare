@@ -47,9 +47,7 @@ export default function VoiceInputButton({ onTranscript, disabled = false }) {
     <div className="voice">
       <button type="button" className="btn btn-outline btn-sm voice__btn" data-listening={isListening} onClick={toggle} disabled={disabled}>
         {isListening ? (
-          <span className="voice__bars" aria-hidden="true">
-            <i /> <i /> <i /> <i />
-          </span>
+          <span className="voice__dot" aria-hidden="true" />
         ) : (
           <Mic size={17} strokeWidth={2} aria-hidden="true" />
         )}

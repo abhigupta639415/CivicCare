@@ -15,10 +15,10 @@ const en = {
       {
         heading: "What it does",
         list: [
-          "Sorts each report by kind and urgency, and passes it to the right department.",
-          "Shows everyone what has happened so far and how long is left to fix it.",
-          "Asks for a photo of the finished work, which the citizen confirms and rates.",
-          "Has a public map, finds reports of the same problem, and shows how each department is doing.",
+          "Sorts each complaint by type and priority, and passes it to the department concerned.",
+          "Shows the action taken so far and the time left for resolution.",
+          "Requires a photograph of the finished work, which the citizen confirms and rates.",
+          "Has a public map, finds complaints about the same problem, and shows the performance of each department.",
         ],
       },
       {
@@ -29,32 +29,32 @@ const en = {
   },
   help: {
     title: "Help",
-    subtitle: "How to report a problem and follow it",
+    subtitle: "How to lodge a complaint and track it",
     sections: [
       {
-        heading: "Reporting a problem",
+        heading: "Lodging a complaint",
         list: [
-          "Sign in, or create a citizen account on the first page.",
-          "Choose “Report an issue”. Say what is wrong, set the pin on the map and add up to 3 photos. You can also speak instead of typing.",
-          "Send it. You get an ID such as CC-202501, and the report shows up under “My complaints”.",
+          "Sign in, or register as a citizen on the home page.",
+          "Choose “Lodge a complaint”. Describe the problem, mark the place on the map and add up to 3 photographs. You can also speak instead of typing.",
+          "Submit it. You get a complaint number such as CC-202501, and the complaint is listed under “My complaints”.",
         ],
       },
       {
-        heading: "Checking a repair",
+        heading: "Confirming the work",
         body: [
-          "A worker can only close a job with a photo of the finished work. Open the report and drag the handle to compare before and after. Then confirm and rate the repair, or reopen the report and say what is still wrong.",
+          "A worker can only mark a complaint as resolved with a photograph of the finished work. Open the complaint to see the photographs before and after the work. Then confirm and rate it, or reopen the complaint and state what is still wrong.",
         ],
       },
       {
         heading: "Making it easier to read",
         body: [
-          "The bar at the top has text size (A-, A, A+), high contrast, day and night colours, and English or Hindi. On a phone, these are in the menu.",
+          "The bar at the top has text size (A-, A, A+), high contrast, light and dark colours, and English or Hindi. On a phone, these are in the menu.",
         ],
       },
     ],
   },
   accessibility: {
-    title: "Accessibility",
+    title: "Accessibility statement",
     subtitle: "Designed with GIGW and WCAG 2.1 level AA in mind",
     sections: [
       {
@@ -67,8 +67,8 @@ const en = {
           "A link that skips straight to the main content, and clear regions for screen readers.",
           "A visible outline on whatever has keyboard focus, and dialogs that close with Escape.",
           "Three text sizes, high contrast, and light or dark colours.",
-          "Status and urgency shown with a word and an icon, never with colour alone.",
-          "Every report on the map is also in a list.",
+          "Status and priority shown with a word and an icon, never with colour alone.",
+          "Every complaint on the map is also in a list.",
           "English and Hindi throughout.",
           "Far less movement for anyone who has asked their device to reduce motion.",
         ],
@@ -76,16 +76,16 @@ const en = {
     ],
   },
   privacy: {
-    title: "Privacy",
+    title: "Privacy policy",
     subtitle: "What this prototype does with your data",
     sections: [
       {
         heading: "What is stored",
-        body: ["CivicCare stores your name, email and role, what you write in a report, the photos you add and the place you mark on the map."],
+        body: ["CivicCare stores your name, email and role, what you write in a complaint, the photographs you add and the place you mark on the map."],
       },
       {
         heading: "What is public",
-        body: ["The public map shows what a report says, its kind, status, place, photos and number of votes. It does not show email addresses."],
+        body: ["The public map shows what a complaint says, its type, status, location, photographs and number of supporters. It does not show email addresses."],
       },
       {
         heading: "Please be careful",
@@ -99,14 +99,14 @@ const en = {
     sections: [
       {
         heading: "This is a demonstration",
-        body: ["CivicCare was made for learning and for Smart India Hackathon 2025. Reports sent here do not reach real municipal offices."],
+        body: ["CivicCare was made for learning and for Smart India Hackathon 2025. Complaints lodged here do not reach real municipal offices."],
       },
       {
         heading: "Fair use",
         list: [
-          "Send reports that are true and respectful, with nothing abusive or unlawful.",
+          "Lodge complaints that are true and respectful, with nothing abusive or unlawful.",
           "Do not try to get around the limits or upload harmful files.",
-          "Administrators may hide spam and merge reports of the same problem.",
+          "Administrators may hide spam and merge complaints about the same problem.",
         ],
       },
     ],
@@ -122,16 +122,16 @@ const hi = {
         heading: "यह किसलिए है",
         body: [
           "सिविककेयर नागरिक समस्याओं को बताने और ठीक करवाने का एक प्रोटोटाइप है, जो स्मार्ट इंडिया हैकाथॉन 2025 (समस्या विवरण SIH25031, झारखंड सरकार, क्लीन एंड ग्रीन टेक्नोलॉजी) के लिए बनाया गया है।",
-          "नागरिक गड्ढे, कचरे, पानी के रिसाव, जाम नाली और बंद स्ट्रीटलाइट की शिकायत फ़ोटो और नक्शे पर जगह के साथ करते हैं। चाहें तो हिंदी या अंग्रेज़ी में बोलकर भी बता सकते हैं।",
+          "नागरिक गड्ढे, कचरे, पानी के रिसाव, जाम नाली और बंद स्ट्रीटलाइट की शिकायत फ़ोटो और मानचित्र पर स्थान के साथ करते हैं। चाहें तो हिंदी या अंग्रेज़ी में बोलकर भी बता सकते हैं।",
         ],
       },
       {
         heading: "यह क्या करता है",
         list: [
-          "हर शिकायत को किस्म और गंभीरता से छाँटकर सही विभाग तक पहुँचाता है।",
-          "सबको दिखाता है कि अब तक क्या हुआ और ठीक करने के लिए कितना समय बाकी है।",
-          "पूरे हुए काम की फ़ोटो माँगता है, जिसकी पुष्टि और रेटिंग नागरिक करता है।",
-          "सार्वजनिक नक्शा रखता है, एक ही समस्या की कई शिकायतें पहचानता है और हर विभाग का काम दिखाता है।",
+          "हर शिकायत को प्रकार और प्राथमिकता के अनुसार संबंधित विभाग तक पहुँचाता है।",
+          "अब तक हुई कार्रवाई और निस्तारण के लिए शेष समय दिखाता है।",
+          "पूरे हुए कार्य की फ़ोटो अनिवार्य करता है, जिसकी पुष्टि और रेटिंग नागरिक करता है।",
+          "सार्वजनिक मानचित्र रखता है, एक ही समस्या की कई शिकायतें पहचानता है और हर विभाग का प्रदर्शन दिखाता है।",
         ],
       },
       {
@@ -141,33 +141,33 @@ const hi = {
     ],
   },
   help: {
-    title: "मदद",
-    subtitle: "समस्या कैसे बताएँ और उस पर नज़र कैसे रखें",
+    title: "सहायता",
+    subtitle: "शिकायत कैसे दर्ज करें और उसकी स्थिति कैसे देखें",
     sections: [
       {
-        heading: "समस्या बताना",
+        heading: "शिकायत दर्ज करना",
         list: [
-          "साइन इन करें, या पहले पेज पर नागरिक खाता बनाएँ।",
-          "“समस्या बताएँ” चुनें। क्या ख़राब है यह लिखें, नक्शे पर पिन लगाएँ और 3 तक फ़ोटो जोड़ें। लिखने की जगह बोल भी सकते हैं।",
-          "भेज दें। आपको CC-202501 जैसी एक आईडी मिलेगी और शिकायत “मेरी शिकायतें” में दिखेगी।",
+          "साइन इन करें, या मुख्य पृष्ठ पर नागरिक के रूप में पंजीकरण करें।",
+          "“शिकायत दर्ज करें” चुनें। समस्या का विवरण लिखें, मानचित्र पर स्थान चुनें और अधिकतम 3 फ़ोटो जोड़ें। लिखने की जगह बोल भी सकते हैं।",
+          "शिकायत भेजें। आपको CC-202501 जैसी शिकायत संख्या मिलेगी और शिकायत “मेरी शिकायतें” में दिखेगी।",
         ],
       },
       {
-        heading: "मरम्मत की जाँच",
+        heading: "कार्य की पुष्टि",
         body: [
-          "कर्मचारी पूरे हुए काम की फ़ोटो लगाए बिना काम बंद नहीं कर सकता। शिकायत खोलें और बीच की पट्टी खिसकाकर पहले और बाद की फ़ोटो मिलाएँ। फिर मरम्मत की पुष्टि और रेटिंग करें, या शिकायत दोबारा खोलकर बताएँ कि अब भी क्या ख़राब है।",
+          "कर्मचारी पूरे हुए कार्य की फ़ोटो के बिना शिकायत निस्तारित नहीं कर सकता। शिकायत खोलकर पहले और बाद की फ़ोटो देखें। फिर पुष्टि और रेटिंग करें, या शिकायत दोबारा खोलकर बताएँ कि अब भी क्या समस्या है।",
         ],
       },
       {
         heading: "पढ़ना आसान बनाना",
         body: [
-          "सबसे ऊपर की पट्टी में अक्षरों का आकार (A-, A, A+), गहरा कंट्रास्ट, दिन और रात के रंग, और हिंदी या अंग्रेज़ी मिलती है। फ़ोन पर ये मेनू में हैं।",
+          "सबसे ऊपर की पट्टी में अक्षरों का आकार (A-, A, A+), गहरा कंट्रास्ट, हल्के और गहरे रंग, और हिंदी या अंग्रेज़ी मिलती है। फ़ोन पर ये मेनू में हैं।",
         ],
       },
     ],
   },
   accessibility: {
-    title: "सुगम्यता",
+    title: "सुगम्यता विवरण",
     subtitle: "GIGW और WCAG 2.1 स्तर AA को ध्यान में रखकर बनाया गया",
     sections: [
       {
@@ -180,8 +180,8 @@ const hi = {
           "सीधे मुख्य सामग्री पर ले जाने वाला लिंक, और स्क्रीन रीडर के लिए साफ़ हिस्से।",
           "कीबोर्ड से चुनी गई चीज़ के चारों ओर साफ़ रेखा, और Escape से बंद होने वाली खिड़कियाँ।",
           "अक्षरों के तीन आकार, गहरा कंट्रास्ट, और हल्के या गहरे रंग।",
-          "स्थिति और गंभीरता शब्द और चिह्न दोनों से, सिर्फ़ रंग से कभी नहीं।",
-          "नक्शे की हर शिकायत सूची में भी मिलती है।",
+          "स्थिति और प्राथमिकता शब्द और चिह्न दोनों से, सिर्फ़ रंग से कभी नहीं।",
+          "मानचित्र की हर शिकायत सूची में भी मिलती है।",
           "पूरा ऐप हिंदी और अंग्रेज़ी दोनों में।",
           "जिन्होंने अपने डिवाइस पर कम हलचल चुनी है, उनके लिए बहुत कम एनिमेशन।",
         ],
@@ -189,16 +189,16 @@ const hi = {
     ],
   },
   privacy: {
-    title: "निजता",
+    title: "गोपनीयता नीति",
     subtitle: "यह प्रोटोटाइप आपके डेटा का क्या करता है",
     sections: [
       {
         heading: "क्या सहेजा जाता है",
-        body: ["सिविककेयर आपका नाम, ईमेल और भूमिका, शिकायत में लिखी बात, जोड़ी गई फ़ोटो और नक्शे पर चुनी गई जगह सहेजता है।"],
+        body: ["सिविककेयर आपका नाम, ईमेल और भूमिका, शिकायत में लिखी बात, जोड़ी गई फ़ोटो और मानचित्र पर चुना गया स्थान सहेजता है।"],
       },
       {
         heading: "सबको क्या दिखता है",
-        body: ["सार्वजनिक नक्शे पर शिकायत का विवरण, किस्म, स्थिति, जगह, फ़ोटो और वोटों की गिनती दिखती है। ईमेल पता नहीं दिखता।"],
+        body: ["सार्वजनिक मानचित्र पर शिकायत का विवरण, प्रकार, स्थिति, स्थान, फ़ोटो और समर्थकों की संख्या दिखती है। ईमेल पता नहीं दिखता।"],
       },
       {
         heading: "सावधानी रखें",

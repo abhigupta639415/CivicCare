@@ -1,27 +1,25 @@
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
-import * as m from "motion/react-m";
 import { useAuth } from "../../context/AuthContext";
 import { getIssues, updateIssueStatus } from "../../api";
 import useIssues from "../../hooks/useIssues";
 import useSelectedIssue from "../../hooks/useSelectedIssue";
-import IssuePhoto from "../../components/IssuePhoto";
+import DataTable from "../../components/DataTable";
 import IssueSheet from "../../components/IssueSheet";
-import Milestone from "../../components/Milestone";
 import Page from "../../components/Page";
-import { PriorityBadge, StatusBadge } from "../../components/Badges";
+import complaintColumns from "../../components/complaintColumns";
 import { EmptyState, LoadError, Loading } from "../../components/States";
-import { byDeadline, getAddress, getDeadline } from "../../utils/journey";
-import { urgencyColor } from "../../utils/categories";
+import { byDeadline, getAddress } from "../../utils/journey";
 
 const fetchTasks = async () => {
   const mine = await getIssues({ assignedTo: "me" });
   return mine.filter((issue) => issue.status !== "Resolved").sort(byDeadline);
 };
 
-/** Today's work for an electrician or a field worker, with whatever is due first at the top. */
+/** Open work for an electrician or a field worker, with whatever is due first at the top. */
 export default function WorkerTasks() {
-  const { t } = useTranslation();
+  const translation = useTranslation();
+  const { t } = translation;
   const { user } = useAuth();
   const { issues, error, refresh } = useIssues(fetchTasks);
   const { selected, open, close } = useSelectedIssue(issues);
@@ -31,42 +29,31 @@ export default function WorkerTasks() {
     await refresh();
   }
 
+  const { title, priority, due, status } = complaintColumns(translation, {
+    onOpen: open,
+    sub: (issue) => [issue.id, getAddress(issue)].filter(Boolean).join(", "),
+  });
+  const action = {
+    key: "action",
+    header: t("work.action"),
+    className: "table__action",
+    render: (issue) => (
+      <button type="button" className="btn btn-outline btn-sm" onClick={() => open(issue)} aria-label={`${t("work.open")}: ${issue.title}`}>
+        {t("work.open")}
+      </button>
+    ),
+  };
+
   return (
-    <Page title={t("nav.myTasks")} subtitle={issues ? t("tasks.count", { count: issues.length }) : t(`tasks.${user.role}`)}>
+    <Page isHome title={t("nav.myTasks")} subtitle={issues ? t("tasks.count", { count: issues.length }) : t(`tasks.${user.role}`)}>
       {error && <LoadError message={error} onRetry={refresh} />}
-      {!issues && !error && <Loading shape="rows" />}
+      {!issues && !error && <Loading />}
       {issues?.length === 0 && <EmptyState title={t("tasks.emptyTitle")} text={t("tasks.emptyText")} />}
-      <ol className="tasks">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {(issues || []).map((issue) => {
-            const deadline = getDeadline(issue);
-            return (
-              <m.li key={issue.id} layout exit={{ x: "60vw", opacity: 0, transition: { duration: 0.45 } }}>
-                <article className="task">
-                  <Milestone
-                    color={deadline?.isLate ? "var(--pin-high)" : urgencyColor(issue)}
-                    value={deadline?.value ?? "?"}
-                    unit={deadline ? t(`sla.stone.${deadline.isLate ? "late" : "left"}.${deadline.unit}`, { count: deadline.value }) : ""}
-                  />
-                  <div className="task__text">
-                    <h2 className="issue-card__title">
-                      <button type="button" onClick={() => open(issue)}>
-                        {issue.title}
-                      </button>
-                    </h2>
-                    <p className="muted">{getAddress(issue)}</p>
-                    <div className="sheet__badges" style={{ marginTop: "0.5rem" }}>
-                      <PriorityBadge priority={issue.priority} />
-                      <StatusBadge status={issue.status} />
-                    </div>
-                  </div>
-                  <IssuePhoto issue={issue} className="task__photo" />
-                </article>
-              </m.li>
-            );
-          })}
-        </AnimatePresence>
-      </ol>
+      {issues?.length > 0 && (
+        <div className="panel">
+          <DataTable columns={[title, priority, due, status, action]} rows={issues} caption={t("nav.myTasks")} />
+        </div>
+      )}
       <AnimatePresence>
         {selected && (
           <IssueSheet key={selected.id} issue={selected} currentUser={user} onClose={close} onUpdateStatus={handleUpdateStatus} />

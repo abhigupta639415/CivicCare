@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import * as m from "motion/react-m";
 import { X } from "lucide-react";
-import { easeOut } from "./Motion";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([hidden]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -81,8 +80,8 @@ export default function Sheet({ title, kicker, onClose, children }) {
         tabIndex={-1}
         initial={away}
         animate={{ x: 0, y: 0 }}
-        exit={{ ...away, transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
-        transition={{ duration: 0.45, ease: easeOut }}
+        exit={{ ...away, transition: { duration: 0.2, ease: "easeIn" } }}
+        transition={{ duration: 0.26, ease: "easeOut" }}
       >
         <header className="sheet__head">
           <div>

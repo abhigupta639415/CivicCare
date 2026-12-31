@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, RotateCw } from "lucide-react";
-import Roller from "./Roller";
+import { AlertCircle, ClipboardList, RotateCw } from "lucide-react";
 
 /** True once we have waited longer than a healthy server needs. */
 export function useIsSlow(isWaiting, after = 3500) {
@@ -17,8 +16,10 @@ export function useIsSlow(isWaiting, after = 3500) {
   return isSlow;
 }
 
+export const Spinner = () => <span className="spinner" aria-hidden="true" />;
+
 /** Placeholders in the shape of what is coming. If the server is still waking up, it says so. */
-export function Loading({ shape = "cards" }) {
+export function Loading({ rows = 5 }) {
   const { t } = useTranslation();
   const isSlow = useIsSlow(true);
   return (
@@ -26,14 +27,14 @@ export function Loading({ shape = "cards" }) {
       <span className="sr-only">{t("common.loading")}</span>
       {isSlow && (
         <div className="loading__slow">
-          <Roller />
+          <Spinner />
           <p>
             <strong>{t("loading.wakingTitle")}</strong> {t("loading.wakingText")}
           </p>
         </div>
       )}
-      <div className={`skeleton skeleton--${shape}`} aria-hidden="true">
-        {Array.from({ length: shape === "rows" ? 5 : 3 }, (_, i) => (
+      <div className="skeleton" aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
           <span key={i} />
         ))}
       </div>
@@ -44,7 +45,7 @@ export function Loading({ shape = "cards" }) {
 export function EmptyState({ title, text, children }) {
   return (
     <div className="empty">
-      <Roller isResting />
+      <ClipboardList size={40} strokeWidth={1.5} aria-hidden="true" />
       <h2 className="empty__title">{title}</h2>
       {text && <p>{text}</p>}
       {children}

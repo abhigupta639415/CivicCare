@@ -15,28 +15,19 @@ const drawing = (paths) =>
     .map((d) => `<path d="${d}"/>`)
     .join("")}</svg>`;
 
-/** A pin with the kind of problem on it. `delay` staggers the drop when many land at once. */
-export function createPinIcon({ category, color, size = 38, isFixed = false, isUrgent = false, delay = 0 }) {
+/** A pin with the kind of problem on it. */
+export function createPinIcon({ category, color, size = 36, isFixed = false }) {
   const paths = isFixed ? CHECK : getCategory(category).icon;
   return L.divIcon({
     className: "map-pin",
-    html: `<span class="map-pin__drop" data-urgent="${isUrgent}" style="--pin:${color};--delay:${delay}ms"><span class="map-pin__body">${drawing(paths)}</span></span>`,
+    html: `<span class="map-pin__body" style="--pin:${color}">${drawing(paths)}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size * 1.2],
   });
 }
 
-export function getIssueMarkerIcon(issue, options = {}) {
-  const isFixed = issue.status === "Resolved";
-  const isUrgent = !isFixed && issue.priority === "Critical";
-  return createPinIcon({
-    category: issue.category,
-    color: urgencyColor(issue),
-    size: isUrgent ? 44 : 38,
-    isFixed,
-    isUrgent,
-    ...options,
-  });
+export function getIssueMarkerIcon(issue) {
+  return createPinIcon({ category: issue.category, color: urgencyColor(issue), isFixed: issue.status === "Resolved" });
 }
 
 const RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
@@ -46,7 +37,7 @@ export function createClusterIcon(cluster) {
   const issues = cluster.getAllChildMarkers().map((marker) => marker.options.issue);
   const rank = (issue) => (issue.status === "Resolved" ? 0 : RANK[issue.priority] || 2);
   const worst = issues.reduce((a, b) => (rank(b) > rank(a) ? b : a));
-  const size = 40 + Math.min(issues.length, 20);
+  const size = 38 + Math.min(issues.length, 20);
   return L.divIcon({
     className: "map-pin",
     html: `<span class="map-cluster" style="--pin:${urgencyColor(worst)};width:${size}px;height:${size}px">${issues.length}</span>`,

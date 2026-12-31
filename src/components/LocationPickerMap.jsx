@@ -14,7 +14,7 @@ function Follow({ lat, lng, isPicked }) {
     if (!isPicked) return;
     const zoom = Math.max(map.getZoom(), 16);
     if (prefersReducedMotion()) map.setView([lat, lng], zoom, { animate: false });
-    else map.flyTo([lat, lng], zoom, { duration: 0.9 });
+    else map.flyTo([lat, lng], zoom, { duration: 0.6 });
   }, [lat, lng, isPicked, map]);
   return null;
 }
@@ -29,7 +29,7 @@ export default function LocationPickerMap({ lat, lng, category, onChange }) {
   const [isLocating, setIsLocating] = useState(false);
   const [isPicked, setIsPicked] = useState(false);
   const [status, setStatus] = useState("");
-  const icon = useMemo(() => createPinIcon({ category, color: "var(--pin-high)", size: 44 }), [category]);
+  const icon = useMemo(() => createPinIcon({ category, color: "var(--pin-high)", size: 40 }), [category]);
 
   async function pick(newLat, newLng) {
     setIsPicked(true);

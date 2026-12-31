@@ -29,11 +29,11 @@ export default function DepartmentBars({ rows }) {
         ))}
       </figcaption>
       <ul>
-        {data.map((row, index) => {
+        {data.map((row) => {
           const name = t(`department.${row.department}`, row.department);
           const summary = PARTS.map(({ key }) => `${t(`chart.${key}`)}: ${row[key]}`).join(", ");
           return (
-            <li key={row.department} style={{ "--i": index }}>
+            <li key={row.department}>
               <span className="bars__name">{name}</span>
               <span className="bars__track" tabIndex={0} role="img" aria-label={`${name}. ${summary}`}>
                 <span className="bars__bar" style={{ width: `${(row.total / longest) * 100}%` }}>

@@ -1,23 +1,24 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
-import * as m from "motion/react-m";
 import { useAuth } from "../../context/AuthContext";
 import { confirmResolution, getIssues, toggleUpvote } from "../../api";
 import useIssues from "../../hooks/useIssues";
 import useSelectedIssue from "../../hooks/useSelectedIssue";
 import { countByStatus } from "../../utils/journey";
+import DataTable from "../../components/DataTable";
 import FilterTabs from "../../components/FilterTabs";
-import IssueCard from "../../components/IssueCard";
 import IssueSheet from "../../components/IssueSheet";
 import Page from "../../components/Page";
+import complaintColumns from "../../components/complaintColumns";
+import { LodgeButton } from "../../components/Header";
 import { EmptyState, LoadError, Loading } from "../../components/States";
 
 const fetchMine = () => getIssues({ reporterId: "me" });
 
 export default function MyComplaints() {
-  const { t } = useTranslation();
+  const translation = useTranslation();
+  const { t } = translation;
   const { user } = useAuth();
   const { issues, error, refresh, replace } = useIssues(fetchMine);
   const { selected, open, close } = useSelectedIssue(issues);
@@ -28,6 +29,7 @@ export default function MyComplaints() {
 
   const counts = countByStatus(issues || []);
   const shown = (issues || []).filter((issue) => filter === "All" || issue.status === filter);
+  const { title, department, lodged, priority, due, status } = complaintColumns(translation, { onOpen: open });
 
   return (
     <Page title={t("nav.myComplaints")} subtitle={t("mine.subtitle")}>
@@ -35,14 +37,12 @@ export default function MyComplaints() {
       {!issues && !error && <Loading />}
       {issues?.length === 0 && (
         <EmptyState title={t("home.emptyTitle")} text={t("home.emptyText")}>
-          <Link to="/citizen/report" className="btn btn-signal">
-            {t("nav.reportIssue")}
-          </Link>
+          <LodgeButton />
         </EmptyState>
       )}
       {issues?.length > 0 && (
         <>
-          <div style={{ marginBottom: "1.25rem" }}>
+          <div className="toolbar">
             <FilterTabs
               label={t("mine.filter")}
               value={filter}
@@ -55,22 +55,13 @@ export default function MyComplaints() {
               ]}
             />
           </div>
-          <ul className="cards">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {shown.map((issue) => (
-                <m.li
-                  key={issue.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
-                >
-                  <IssueCard issue={issue} currentUserId={user.id} onOpen={open} onUpvote={handleUpvote} />
-                </m.li>
-              ))}
-            </AnimatePresence>
-          </ul>
-          {shown.length === 0 && <EmptyState title={t("mine.noneTitle", { status: t(`status.${filter}`) })} text={t("mine.noneText")} />}
+          {shown.length > 0 ? (
+            <div className="panel">
+              <DataTable columns={[title, department, lodged, priority, due, status]} rows={shown} caption={t("nav.myComplaints")} />
+            </div>
+          ) : (
+            <EmptyState title={t("mine.noneTitle", { status: t(`status.${filter}`) })} text={t("mine.noneText")} />
+          )}
         </>
       )}
       <AnimatePresence>

@@ -39,10 +39,10 @@ export default function Popover({ button, children, onOpen }) {
         {isOpen && (
           <m.div
             className="pop__panel"
-            initial={{ opacity: 0, scale: 0.96, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: -4, transition: { duration: 0.12 } }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.18 }}
           >
             {children(() => setIsOpen(false))}
           </m.div>

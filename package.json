@@ -10,8 +10,7 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
-    "@fontsource-variable/anek-latin": "^6.0.2",
-    "@fontsource/anek-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans": "^6.0.2",
     "i18next": "^27.2.15",
     "leaflet": "^1.9.4",
     "leaflet.heat": "^1.0.1",

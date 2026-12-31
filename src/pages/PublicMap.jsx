@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
-import { MapPin, X } from "lucide-react";
+import { X } from "lucide-react";
 import L, { createClusterGroup, createHeatLayer } from "../lib/leaflet";
 import { useAuth } from "../context/AuthContext";
 import { CATEGORIES, getPublicIssues, toggleUpvote } from "../api";
@@ -14,13 +14,11 @@ import { getAddress, getPosition, getVotes } from "../utils/journey";
 import useIssues from "../hooks/useIssues";
 import CategoryIcon from "../components/CategoryIcon";
 import FilterTabs from "../components/FilterTabs";
-import IssuePhoto from "../components/IssuePhoto";
-import Roller from "../components/Roller";
+import IssuePhoto, { getPhotos } from "../components/IssuePhoto";
 import UpvoteButton from "../components/UpvoteButton";
-import { JourneyLine } from "../components/Journey";
 import { PriorityBadge, SlaBadge, StatusBadge } from "../components/Badges";
-import { LoadError, useIsSlow } from "../components/States";
-import { prefersReducedMotion, settle } from "../components/Motion";
+import { LoadError, Spinner, useIsSlow } from "../components/States";
+import { prefersReducedMotion } from "../components/Motion";
 import { useDocumentTitle } from "../components/Page";
 
 const STATUSES = ["Pending", "In Progress", "Resolved"];
@@ -44,11 +42,11 @@ function Pins({ issues, selected, onSelect }) {
       animate: !prefersReducedMotion(),
     });
     const shown = new Map();
-    issues.forEach((issue, index) => {
+    issues.forEach((issue) => {
       const position = getPosition(issue);
       if (!position) return;
       const marker = L.marker(position, {
-        icon: getIssueMarkerIcon(issue, { delay: hasFitted.current ? 0 : Math.min(index, 14) * 60 }),
+        icon: getIssueMarkerIcon(issue),
         title: issue.title,
         alt: issue.title,
         issue,
@@ -80,7 +78,7 @@ function Pins({ issues, selected, onSelect }) {
     map.on("zoomend moveend", show);
     group.current.on("animationend", show);
     if (prefersReducedMotion()) map.setView(position, zoom, { animate: false });
-    else map.flyTo(position, zoom, { duration: 0.8 });
+    else map.flyTo(position, zoom, { duration: 0.6 });
     show();
     return () => {
       map.off("zoomend moveend", show);
@@ -106,7 +104,7 @@ function Heat({ issues }) {
       blur: 26,
       maxZoom: 11,
       minOpacity: 0.3,
-      gradient: { 0.2: "#2b52cc", 0.5: "#ffc420", 0.8: "#cb3a1b", 1: "#7e1023" },
+      gradient: { 0.2: "#2f69c2", 0.5: "#f2b63c", 0.8: "#c8321f", 1: "#7a1224" },
     });
     map.addLayer(layer);
     return () => map.removeLayer(layer);
@@ -119,25 +117,25 @@ function SelectedCard({ issue, user, onUpvote, onClose }) {
   return (
     <m.article
       className="map-card"
-      initial={{ y: 40, opacity: 0 }}
+      initial={{ y: 8, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 30, opacity: 0, transition: { duration: 0.15 } }}
-      transition={settle}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
       aria-label={issue.title}
     >
-      <IssuePhoto issue={issue} className="map-card__photo" />
+      <IssuePhoto src={getPhotos(issue)[0]} className="map-card__photo" isOptional />
       <div className="map-card__body">
-        <h2>{issue.title}</h2>
-        <p className="issue-card__place">
-          <MapPin size={14} strokeWidth={2} aria-hidden="true" />
-          <span>{getAddress(issue) || t("issue.noAddress")}</span>
-        </p>
-        <JourneyLine issue={issue} />
-        <div className="sheet__badges" style={{ marginTop: 0 }}>
+        <div>
+          <h2>{issue.title}</h2>
+          <p className="muted small">
+            {issue.id}, {getAddress(issue) || t("issue.noAddress")}
+          </p>
+        </div>
+        <div className="sheet__badges">
+          <StatusBadge status={issue.status} />
           <PriorityBadge priority={issue.priority} />
           <SlaBadge issue={issue} />
-          <UpvoteButton issue={issue} currentUserId={user?.id} onUpvote={onUpvote} withLabel />
         </div>
+        <UpvoteButton issue={issue} currentUserId={user?.id} onUpvote={onUpvote} />
       </div>
       <button type="button" className="icon-btn map-card__close" onClick={onClose} aria-label={t("common.close")}>
         <X size={18} strokeWidth={2} aria-hidden="true" />
@@ -332,8 +330,8 @@ export default function PublicMap() {
 
         <AnimatePresence>
           {isSlow && (
-            <m.div key="slow" className="map-page__slow" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <Roller />
+            <m.div key="slow" className="map-page__slow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <Spinner />
               <p>
                 <strong>{t("loading.wakingTitle")}</strong> {t("map.waking")}
               </p>

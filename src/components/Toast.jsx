@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import { settle } from "./Motion";
 
 const ICONS = { success: CheckCircle2, error: AlertCircle, info: Info };
 const STAY_MS = { success: 4000, info: 4000, error: 8000 };
@@ -37,10 +36,9 @@ export function ToastProvider({ children }) {
             <m.div
               key={toast.id}
               className={`toast toast--${toast.type}`}
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 8, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 20, opacity: 0, transition: { duration: 0.18 } }}
-              transition={settle}
+              exit={{ opacity: 0 }}
             >
               <Icon size={20} strokeWidth={2} aria-hidden="true" />
               <span>{toast.message}</span>

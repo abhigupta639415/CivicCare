@@ -54,7 +54,7 @@ function OfflineQueue() {
         <Icon size={18} strokeWidth={2} aria-hidden="true" />
         {isOnline ? t("offline.queued", { count }) : t("offline.banner")}
         {isOnline && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={send} disabled={isSending}>
+          <button type="button" className={`btn btn-primary btn-sm ${isSending ? "is-busy" : ""}`} onClick={send} disabled={isSending}>
             {t(isSending ? "offline.sending" : "offline.sendNow")}
           </button>
         )}
@@ -96,7 +96,10 @@ export default function AppShell() {
             </div>
           }
         >
-          <Outlet />
+          {/* Keyed, so that every page fades in when it opens */}
+          <div key={pathname} className="page-in">
+            <Outlet />
+          </div>
         </Suspense>
       </main>
       <Footer />

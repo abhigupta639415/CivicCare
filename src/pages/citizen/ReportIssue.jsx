@@ -1,24 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { AlertCircle, Check, CopyCheck, Sparkles, WifiOff } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, CopyCheck, Info, WifiOff } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { CATEGORIES, checkDuplicates, classifyPreview, createIssue, toggleUpvote } from "../../api";
 import CategoryIcon from "../../components/CategoryIcon";
-import Journey from "../../components/Journey";
 import LocationPickerMap from "../../components/LocationPickerMap";
-import Milestone from "../../components/Milestone";
 import Page from "../../components/Page";
 import PhotoPicker from "../../components/PhotoPicker";
+import Progress from "../../components/Progress";
 import VoiceInputButton from "../../components/VoiceInputButton";
 import { PriorityBadge } from "../../components/Badges";
 import { useIsSlow } from "../../components/States";
 import { useToast } from "../../components/Toast";
 import usePhotos from "../../hooks/usePhotos";
 import { SLA_HOURS } from "../../utils/journey";
-import { URGENCY_VAR, getCategory } from "../../utils/categories";
+import { findCategory, getCategory } from "../../utils/categories";
 import { enqueueReport } from "../../utils/offlineQueue";
 import { RANCHI_CENTER } from "../../utils/leafletIcons";
 
@@ -60,55 +59,50 @@ function useDebounced(ask, key, delay, isOn) {
 
 function Step({ number, title, isDone, children }) {
   return (
-    <section className="step" data-done={isDone} aria-label={title}>
-      <div className="step__mark" aria-hidden="true">
-        <Milestone size="sm" color={isDone ? "var(--pin-fixed)" : "var(--paint)"} icon={isDone ? Check : undefined} value={number} />
-      </div>
-      <div className="step__body">
+    <section className="panel step" data-done={isDone} aria-label={title}>
+      <div className="step__head">
+        <span className="step__number" aria-hidden="true">
+          {isDone ? <Check size={16} strokeWidth={3} /> : number}
+        </span>
         <h2>{title}</h2>
-        {children}
       </div>
+      <div className="panel__body">{children}</div>
     </section>
   );
 }
 
-/** What the city will read, filled in while the citizen writes. */
-function Slip({ form, prediction, category }) {
+const Required = () => (
+  <span className="required" aria-hidden="true">
+    {" *"}
+  </span>
+);
+
+/** What the department will read, filled in while the citizen writes. */
+function Summary({ form, prediction, category }) {
   const { t } = useTranslation();
-  const hours = prediction ? SLA_HOURS[prediction.priority] : null;
+  const facts = [
+    { label: "report.slipWhat", value: form.title.trim() },
+    { label: "report.slipWhere", value: form.address.trim() },
+    { label: "issue.department", value: category && t(`department.${prediction?.department || getCategory(category).department}`) },
+    { label: "issue.urgency", value: prediction && <PriorityBadge priority={prediction.priority} />, empty: "report.slipUrgency" },
+    { label: "issue.due", value: prediction && t("limits.hours", { count: SLA_HOURS[prediction.priority] }), empty: "report.slipUrgency" },
+  ];
   return (
-    <div className="slip" aria-live="polite">
-      <div className="slip__head">
+    <div className="panel summary" aria-live="polite">
+      <div className="panel__head">
         <h2>{t("report.slipTitle")}</h2>
-        <Milestone
-          color={prediction ? URGENCY_VAR[prediction.priority] : "var(--stone-edge)"}
-          value={hours ?? "?"}
-          unit={t("report.hoursToFix")}
-        />
       </div>
-      <dl>
-        <div>
-          <dt>{t("report.slipWhat")}</dt>
-          <dd data-empty={!form.title.trim()}>{form.title.trim() || t("report.slipEmpty")}</dd>
-        </div>
-        <div>
-          <dt>{t("report.slipWhere")}</dt>
-          <dd data-empty={!form.address.trim()}>{form.address.trim() || t("report.slipEmpty")}</dd>
-        </div>
-        <div>
-          <dt>{t("report.slipTo")}</dt>
-          <dd data-empty={!category}>
-            {category ? t(`department.${prediction?.department || getCategory(category).department}`) : t("report.slipEmpty")}
-          </dd>
-        </div>
-        <div>
-          <dt>{t("issue.urgency")}</dt>
-          <dd data-empty={!prediction}>{prediction ? <PriorityBadge priority={prediction.priority} /> : t("report.slipUrgency")}</dd>
-        </div>
+      <dl className="facts">
+        {facts.map(({ label, value, empty = "report.slipEmpty" }) => (
+          <div key={label}>
+            <dt>{t(label)}</dt>
+            <dd data-empty={!value}>{value || t(empty)}</dd>
+          </div>
+        ))}
       </dl>
       {prediction?.reason && (
-        <p className="slip__reason">
-          <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+        <p className="summary__reason">
+          <Info size={15} strokeWidth={2} aria-hidden="true" />
           {prediction.reason}
         </p>
       )}
@@ -156,18 +150,24 @@ function Sent({ issue, onAgain }) {
   const { t } = useTranslation();
   return (
     <Page takesOver title={t("report.sentTitle")} subtitle={t("report.sentText", { id: issue.id, department: t(`department.${issue.department}`, issue.department) })}>
-      <div className="panel panel--pad sent">
-        <Journey issue={issue} />
-        <p className="sent__due">
-          <PriorityBadge priority={issue.priority} /> {t("report.sentDue", { count: SLA_HOURS[issue.priority] || SLA_HOURS.Medium })}
+      <div className="panel sent">
+        <p className="sent__ok">
+          <CheckCircle2 size={22} strokeWidth={2} aria-hidden="true" />
+          {t("report.sentOk", { id: issue.id })}
         </p>
-        <div className="box__row">
-          <Link to={`/citizen/complaints?issue=${encodeURIComponent(issue.id)}`} className="btn btn-primary">
-            {t("report.follow")}
-          </Link>
-          <button type="button" className="btn btn-outline" onClick={onAgain}>
-            {t("report.another")}
-          </button>
+        <div className="panel__body">
+          <Progress issue={issue} />
+          <p className="sent__due">
+            <PriorityBadge priority={issue.priority} /> {t("report.sentDue", { count: SLA_HOURS[issue.priority] || SLA_HOURS.Medium })}
+          </p>
+          <div className="box__row">
+            <Link to={`/citizen/complaints?issue=${encodeURIComponent(issue.id)}`} className="btn btn-primary">
+              {t("report.follow")}
+            </Link>
+            <button type="button" className="btn btn-outline" onClick={onAgain}>
+              {t("report.another")}
+            </button>
+          </div>
         </div>
       </div>
     </Page>
@@ -178,15 +178,17 @@ function Saved({ onAgain }) {
   const { t } = useTranslation();
   return (
     <Page takesOver title={t("report.savedTitle")} subtitle={t("report.savedText")}>
-      <div className="panel panel--pad sent">
-        <WifiOff size={44} strokeWidth={1.6} aria-hidden="true" />
-        <div className="box__row">
-          <Link to="/citizen/complaints" className="btn btn-primary">
-            {t("nav.myComplaints")}
-          </Link>
-          <button type="button" className="btn btn-outline" onClick={onAgain}>
-            {t("report.another")}
-          </button>
+      <div className="panel sent">
+        <div className="panel__body">
+          <WifiOff size={36} strokeWidth={1.6} aria-hidden="true" />
+          <div className="box__row">
+            <Link to="/citizen/complaints" className="btn btn-primary">
+              {t("nav.myComplaints")}
+            </Link>
+            <button type="button" className="btn btn-outline" onClick={onAgain}>
+              {t("report.another")}
+            </button>
+          </div>
         </div>
       </div>
     </Page>
@@ -200,7 +202,9 @@ export default function ReportIssue() {
   const toast = useToast();
   const { photos, add, remove, clear, upload, isFull } = usePhotos();
 
-  const [form, setForm] = useState(EMPTY);
+  // /citizen/report?kind=water, from the list of services on the first page
+  const [params] = useSearchParams();
+  const [form, setForm] = useState(() => ({ ...EMPTY, category: findCategory(params.get("kind")) }));
   const [isIgnoringDupes, setIsIgnoringDupes] = useState(false);
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState("");
@@ -330,10 +334,13 @@ export default function ReportIssue() {
   return (
     <Page title={t("nav.reportIssue")} subtitle={t("report.subtitle")}>
       <form className="report" onSubmit={handleSubmit} noValidate>
-        <div className="report__steps">
+        <div className="stack">
           <Step number={1} title={t("report.what")} isDone={done.what}>
             <div className="field">
-              <label htmlFor="issue-title">{t("report.title")}</label>
+              <label htmlFor="issue-title">
+                {t("report.title")}
+                <Required />
+              </label>
               <input
                 className="input"
                 maxLength={160}
@@ -348,6 +355,7 @@ export default function ReportIssue() {
               <div className="field__row">
                 <label htmlFor="issue-description" className="field__label">
                   {t("report.description")}
+                  <Required />
                 </label>
                 <VoiceInputButton
                   disabled={isSending}
@@ -372,7 +380,10 @@ export default function ReportIssue() {
               {errorText("description")}
             </div>
             <fieldset className="choices choices--kinds">
-              <legend>{t("report.category")}</legend>
+              <legend>
+                {t("report.category")}
+                <Required />
+              </legend>
               {CATEGORIES.map((name, index) => (
                 <label className="choice" key={name}>
                   <input
@@ -402,7 +413,10 @@ export default function ReportIssue() {
           <Step number={2} title={t("report.where")} isDone={done.where}>
             <LocationPickerMap lat={form.lat} lng={form.lng} category={category} onChange={update} />
             <div className="field" style={{ marginTop: "1rem" }}>
-              <label htmlFor="issue-address">{t("report.address")}</label>
+              <label htmlFor="issue-address">
+                {t("report.address")}
+                <Required />
+              </label>
               <input
                 className="input"
                 value={form.address}
@@ -426,14 +440,14 @@ export default function ReportIssue() {
         </div>
 
         <aside className="report__side">
-          <Slip form={form} prediction={prediction} category={category} />
+          <Summary form={form} prediction={prediction} category={category} />
           {failure && (
             <p className="banner banner--danger" role="alert">
               <AlertCircle size={18} strokeWidth={2} aria-hidden="true" />
               <span>{failure}</span>
             </p>
           )}
-          <button type="submit" className="btn btn-signal btn-wide" disabled={isSending}>
+          <button type="submit" className={`btn btn-signal btn-wide ${isSending ? "is-busy" : ""}`} disabled={isSending}>
             {t(isSending ? "report.sending" : "report.send")}
           </button>
           <p className="field__hint" role="status">
