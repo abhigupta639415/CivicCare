@@ -27,7 +27,7 @@ The look takes its cues from Indian government portals and the Digital Brand Ide
 - **Layout:** a top strip with display controls, a white masthead and menu bar, breadcrumbs, and a footer with policies and the date of the last update. Complaints are listed in tables, on phones as short entries.
 - **Colours** (`src/styles/tokens.css`): white and light, with the teal of the CivicCare logo. Its orange marks the one main action, lodging a complaint. Only the top strip and the footer are dark. Green, amber, red and blue only ever mean status, always with an icon and a word.
 - **Type:** Noto Sans, one family for English and Hindi.
-- **Transitions:** 180 ms changes of shade on buttons, links and tabs, and short fades when a page, menu or panel opens. Nothing moves by itself, and people who ask their device for reduced motion get even less.
+- **Transitions** (`src/utils/transitions.js`, `src/hooks/useMarker.js`, `useReveal.js`): a soft ripple and a small press on buttons, one marker that slides along the menu and the tabs, a tick on the button after logging in, and dark colours that spread from the button that was pressed. Pages, panels and lists rise in briefly. Everything answers something the reader did, takes about half a second at most, and is left out for people who ask their device for reduced motion.
 - **Not an official site:** the strip, the notice on the home page and the footer say that this is a prototype. It does not use the State Emblem or the logo of any government body.
 
 ---
@@ -41,7 +41,7 @@ flowchart LR
   API --> Mongo["MongoDB Atlas (Mongoose)"]
   API --> Cloud["Cloudinary (Image Storage)"]
   API --> Nom["OpenStreetMap Nominatim (Cached Proxy)"]
-  API --> Mail["Nodemailer SMTP (Optional)"]
+  API --> Mail["Email: Brevo or SMTP (Optional)"]
   API --> AI["Classifier (EN+HI Rules / Optional Gemini)"]
 ```
 
@@ -60,7 +60,8 @@ civiccare/
 │   ├── hooks/              # useIssues, useSelectedIssue (?issue= in the address), usePhotos
 │   ├── i18n/               # en.js, hi.js, info.js (about, help, privacy, …)
 │   ├── pages/
-│   │   ├── Landing.jsx     # Home page with sign-in, services, figures and time limits
+│   │   ├── Landing.jsx     # Home page with the two logins, services, figures and time limits
+│   │   ├── account/        # SignInPage (citizen or organisation), ForgotPassword, ResetPassword
 │   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
 │   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
 │   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments
@@ -128,8 +129,12 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 | `CLOUDINARY_CLOUD_NAME` / `API_KEY` / `API_SECRET` | Image storage (falls back to local `server/uploads/` in dev if unset) |
 | `CLASSIFIER_PROVIDER` | `rules` (default EN+HI keyword classifier) or `gemini` |
 | `AI_API_KEY` | Optional API key when using `CLASSIFIER_PROVIDER=gemini` |
-| `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` / `FROM` | Optional Nodemailer email notifications |
-| `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed` and `npm run reset-demo` (required, 8+ characters) |
+| `BREVO_API_KEY` | Sends email through [Brevo](https://www.brevo.com) over HTTPS. Needed for "Forgot password" on a free Render service, which cannot reach SMTP ports |
+| `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` | Sends email over SMTP instead, when `BREVO_API_KEY` is empty |
+| `MAIL_FROM` | Sender, e.g. `CivicCare <you@example.com>`. With Brevo it must be a sender you have verified there |
+| `APP_URL` | Address of the site for links in emails (default: the first `https://` address in `CLIENT_ORIGIN`) |
+| `SEED_DEMO_PASSWORD` | Demo account password used by `npm run seed`, `npm run reset-demo` and `SYNC_DEMO_ACCOUNTS` (8+ characters) |
+| `SYNC_DEMO_ACCOUNTS` | `true` to create the demo accounts, or reset their password to `SEED_DEMO_PASSWORD`, whenever the server starts. Touches no complaints |
 
 ---
 
@@ -139,7 +144,9 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Health check & active storage/classifier mode |
 | `POST` | `/api/auth/register` | Public | Register citizen account |
-| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT. `portal` (`citizen` or `organisation`) refuses accounts of the other login page |
+| `POST` | `/api/auth/forgot-password` | Public (5/15 min) | Email a link to set a new password. Answers the same whether or not the account exists |
+| `POST` | `/api/auth/reset-password` | Public | Set a new password with the code from the link, which ends all earlier sessions |
 | `GET` | `/api/auth/me` | Auth | Current authenticated user profile |
 | `GET` | `/api/auth/workers` | Admin | List electricians & field workers |
 | `GET` | `/api/issues/public` | Public | Public map issues (PII stripped) |
@@ -163,9 +170,24 @@ npm test                   # Runs unit tests (report stages, deadlines, English/
 
 ---
 
+## Two Logins
+
+| Page | For | Opens |
+|---|---|---|
+| `/login` | Citizens. They can register here | `/citizen` |
+| `/login/organisation` | Municipal officers, electricians and field workers. No registration | `/municipal`, `/electrician` or `/fieldworker` |
+
+An account works only at its own page, and the server checks the role again on every request. The organisation has a solid teal menu bar, so that it is clear which part you are in.
+
+**Forgot password** emails a link that works once, for 30 minutes. It needs `BREVO_API_KEY` or `SMTP_HOST`; without them the page says that the site cannot send email. In local development the link is written to the server console instead. Demo accounts are left out, and no email is ever sent to them.
+
+---
+
 ## Seeded Demo Accounts (Local / Staging Only)
 
 Run `npm run seed` inside `/server`. All demo accounts receive the password from `SEED_DEMO_PASSWORD` in `server/.env` (there is no default). `npm run seed` also **deletes all existing issues and notifications**. If demo login says "Invalid email or password", run `npm run reset-demo` instead: it sets the demo passwords and leaves reports untouched.
+
+To have the login pages fill in the email address **and the password**, set `VITE_SHOW_DEMO=true` and `VITE_DEMO_PASSWORD` on the frontend and the same value as `SEED_DEMO_PASSWORD` on the server, with `SYNC_DEMO_ACCOUNTS=true`. The password is then public: anyone can enter as a municipal officer, change complaints and see the names and email addresses of the people who lodged them. Do this only on a site without real users.
 
 
 | Role | Email | Ward / Area |
@@ -183,7 +205,8 @@ Run `npm run seed` inside `/server`. All demo accounts receive the password from
 1. Push this repo to GitHub.
 2. In Render, choose **New → Blueprint** and select `render.yaml` (or create a Web Service with Root Directory `server`, Build `npm install`, Start `npm start`, Health Check `/api/health`).
 3. Set `MONGO_URI`, `CLOUDINARY_*`, and `CLIENT_ORIGIN` (your Vercel URL). `JWT_SECRET` is auto-generated.
-4. Run `npm run seed` once via Render Shell (with `SEED_DEMO_PASSWORD` set) if you want sample Ranchi data.
+4. For "Forgot password", set `BREVO_API_KEY` and `MAIL_FROM`.
+5. Run `npm run seed` once via Render Shell (with `SEED_DEMO_PASSWORD` set) if you want sample Ranchi data.
 
 ### Frontend → Vercel
 1. Set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`.

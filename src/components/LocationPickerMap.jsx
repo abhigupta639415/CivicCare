@@ -5,7 +5,7 @@ import { LocateFixed } from "lucide-react";
 import "../lib/leaflet";
 import { TILES, createPinIcon } from "../utils/leafletIcons";
 import { reverseGeocode } from "../api";
-import { prefersReducedMotion } from "./Motion";
+import { prefersReducedMotion } from "../utils/transitions";
 
 /** Moves the map when the pin has moved, and only then. */
 function Follow({ lat, lng, isPicked }) {

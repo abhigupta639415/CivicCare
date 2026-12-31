@@ -31,6 +31,7 @@
 .display > * + * { margin-left: 0.5rem; padding-left: 0.5rem; border-left: 1px solid rgba(255, 255, 255, 0.28); }
 .display__group { display: inline-flex; gap: 0.125rem; }
 .display button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,13 +69,24 @@ html[lang="hi"] .display .is-hindi { font-family: inherit; }
 
 /* ---------- Menu bar ---------- */
 .menubar { position: sticky; top: 0; z-index: 30; background: var(--menu-bg); border-block: var(--border-width) solid var(--border); }
-.nav { display: flex; margin-left: -1rem; }
+.nav { position: relative; display: flex; margin-left: -1rem; }
+/* One line for the whole menu, which slides to the current page (see useMarker) */
+.nav::after { content: ""; position: absolute; bottom: 0; left: 0; width: var(--mark-w); height: 3px; background: var(--primary-700); transform: translateX(var(--mark-x)); }
+.nav[data-marked="false"]::after { display: none; }
+.nav[data-slides="true"]::after { transition: transform var(--travel), width var(--travel); }
 .nav a { position: relative; display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1rem; color: var(--heading); font-weight: 500; text-decoration: none; transition: background-color var(--transition); }
 .nav a:hover { background: var(--primary-50); color: var(--primary-600); }
-.nav a::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--primary-700); transform: scaleX(0); transition: transform var(--transition); }
 .nav a[aria-current="page"] { background: var(--primary-50); color: var(--primary-600); font-weight: 600; }
-.nav a[aria-current="page"]::after { transform: none; }
 .nav a:focus-visible { outline-offset: -3px; box-shadow: none; }
+
+/* The organisation can tell at once that it is in its own part */
+.shell[data-portal="organisation"] .menubar { background: var(--org-bg); border-color: var(--org-bg); }
+.shell[data-portal="organisation"] .nav a { color: #fff; }
+.shell[data-portal="organisation"] .nav a:is(:hover, [aria-current="page"]) { background: rgba(0, 0, 0, 0.22); }
+.shell[data-portal="organisation"] .nav a:focus-visible { outline-color: #fff; }
+.shell[data-portal="organisation"] .nav::after { background: #fff; }
+.login-menu svg { transition: transform var(--travel); }
+.login-menu[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* ---------- Menus that open from the masthead ---------- */
 .pop { position: relative; }
@@ -90,8 +102,10 @@ html[lang="hi"] .display .is-hindi { font-family: inherit; }
   box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
-.account { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem 0 0.375rem; border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; transition: background-color var(--transition), border-color var(--transition); }
+.account { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem 0 0.375rem; border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; transition: background-color var(--transition), border-color var(--transition); }
 .account:hover { background: var(--primary-50); border-color: var(--border-strong); }
+.account > svg { transition: transform var(--travel); }
+.account[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .avatar { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 3px; background: var(--primary-700); color: var(--primary-on); font-weight: 600; }
 .avatar::before { content: attr(data-letter); }
 .account-menu__who { padding: 0.875rem 1.125rem; border-bottom: var(--border-width) solid var(--border); }
@@ -177,9 +191,20 @@ html[lang="hi"] .display .is-hindi { font-family: inherit; }
     border-top: var(--border-width) solid var(--border-strong);
   }
   .tabbar a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1875rem; min-height: 4rem; padding: 0.25rem; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none; transition: color var(--transition), background-color var(--transition); }
-  .tabbar a::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--primary-700); transform: scaleX(0); transition: transform var(--transition); }
+  .tabbar::after { content: ""; position: absolute; top: 0; left: 0; width: var(--mark-w); height: 3px; background: var(--primary-700); transform: translateX(var(--mark-x)); }
+  .tabbar[data-marked="false"]::after { display: none; }
+  .tabbar[data-slides="true"]::after { transition: transform var(--travel); }
+  .tabbar svg { transition: transform var(--travel); }
+  .tabbar a[aria-current="page"] svg { transform: translateY(-2px) scale(1.08); }
   .tabbar a[aria-current="page"] { color: var(--primary-700); background: var(--primary-50); font-weight: 600; }
-  .tabbar a[aria-current="page"]::before { transform: none; }
+}
+/* As solid teal as the menu bar on a wide screen */
+@media (max-width: 960px) {
+  .shell[data-portal="organisation"] .tabbar { background: var(--org-bg); border-color: var(--org-bg); }
+  .shell[data-portal="organisation"] .tabbar a { color: #fff; }
+  .shell[data-portal="organisation"] .tabbar a[aria-current="page"] { background: rgba(0, 0, 0, 0.22); }
+  .shell[data-portal="organisation"] .tabbar a:focus-visible { outline-color: #fff; }
+  .shell[data-portal="organisation"] .tabbar::after { background: #fff; }
 }
 @media (max-width: 480px) { .account svg { display: none; } }
 @media (min-width: 961px) { .only-narrow { display: none; } }

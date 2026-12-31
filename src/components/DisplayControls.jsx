@@ -30,7 +30,7 @@ export default function DisplayControls() {
         {t("highContrast")}
       </button>
       <button type="button" aria-label={`${t(isDark ? "lightMode" : "darkMode")}: ${t(isDark ? "switchToLight" : "switchToDark")}`} onClick={toggleTheme}>
-        <ThemeIcon size={15} strokeWidth={2.25} aria-hidden="true" />
+        <ThemeIcon key={theme} className="turns-in" size={15} strokeWidth={2.25} aria-hidden="true" />
         {t(isDark ? "lightMode" : "darkMode")}
       </button>
       <LanguageSwitcher />

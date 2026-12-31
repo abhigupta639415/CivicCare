@@ -9,6 +9,14 @@ export function signToken(user) {
   });
 }
 
+/** The owner of a session, or null. Setting a new password ends every session from before it. */
+async function findSessionUser(token) {
+  const payload = jwt.verify(token, env.jwtSecret);
+  const user = await User.findById(payload.sub);
+  if (user?.passwordChangedAt && payload.iat * 1000 < user.passwordChangedAt.getTime()) return null;
+  return user;
+}
+
 export async function requireAuth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
@@ -16,8 +24,7 @@ export async function requireAuth(req, res, next) {
     if (!token) {
       return res.status(401).json({ error: "Authentication required" });
     }
-    const payload = jwt.verify(token, env.jwtSecret);
-    const user = await User.findById(payload.sub);
+    const user = await findSessionUser(token);
     if (!user) {
       return res.status(401).json({ error: "User session no longer valid" });
     }
@@ -33,8 +40,7 @@ export async function optionalAuth(req, _res, next) {
     const header = req.headers.authorization || "";
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : null;
     if (token) {
-      const payload = jwt.verify(token, env.jwtSecret);
-      const user = await User.findById(payload.sub);
+      const user = await findSessionUser(token);
       if (user) req.user = user;
     }
   } catch {

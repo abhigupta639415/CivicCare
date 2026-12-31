@@ -12,6 +12,8 @@ export const CATEGORIES = active.CATEGORIES;
 
 export const loginApi = active.loginApi;
 export const signupApi = active.signupApi;
+export const forgotPasswordApi = active.forgotPasswordApi;
+export const resetPasswordApi = active.resetPasswordApi;
 export const getMeApi = active.getMeApi;
 export const getIssues = active.getIssues;
 export const getPublicIssues = active.getPublicIssues;

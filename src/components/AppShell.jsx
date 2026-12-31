@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { createIssue } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { getPortal } from "../utils/roles";
 import { flushOfflineQueue, getOfflineQueue } from "../utils/offlineQueue";
 import DisplayControls from "./DisplayControls";
 import Footer from "./Footer";
@@ -68,7 +69,7 @@ export default function AppShell() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const isFlush = pathname === "/login" || pathname.endsWith("/map");
+  const isFlush = pathname === "/" || pathname.endsWith("/map");
 
   useEffect(() => {
     // In braces: newer browsers return a promise here, which React would take for a clean-up function.
@@ -76,7 +77,7 @@ export default function AppShell() {
   }, [pathname]);
 
   return (
-    <div className={`shell ${user ? "has-tabbar" : ""}`}>
+    <div className={`shell ${user ? "has-tabbar" : ""}`} data-portal={user ? getPortal(user.role) : undefined}>
       <a href="#main-content" className="skip-link">
         {t("skipToMain")}
       </a>

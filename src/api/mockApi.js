@@ -4,7 +4,7 @@
 // No plaintext passwords are stored or returned by this module.
 // ---------------------------------------------------------------
 
-import { normalizeUser } from "../utils/roles";
+import { getPortal, normalizeUser } from "../utils/roles";
 
 const DELAY = 300;
 const delay = (ms = DELAY) => new Promise((res) => setTimeout(res, ms));
@@ -252,23 +252,53 @@ function formatIssue(issue) {
 let notifications = [];
 
 // ---------------- AUTH ----------------
-export async function loginApi(email, password) {
+const fail = (message, details) => Object.assign(new Error(message), details);
+
+export async function loginApi({ email, password, portal }) {
   await delay();
   if (!email || !password) throw new Error("Email and password are required");
   const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-  if (!user) throw new Error("Invalid email or password");
+  if (!user) throw fail("Invalid email or password", { status: 401 });
   if (user.passwordHash) {
     const hash = await sha256Hex(password);
-    if (hash !== user.passwordHash) throw new Error("Invalid email or password");
+    if (hash !== user.passwordHash) throw fail("Invalid email or password", { status: 401 });
+  }
+  if (portal && portal !== getPortal(user.role)) {
+    throw fail("This account signs in at the other page", { status: 403, code: "WRONG_PORTAL" });
   }
   return { token: `mock-jwt-${user.id}`, user: sanitizeUser(user) };
+}
+
+let reset = null; // The one link that works, as { token, user }
+
+/** There is no email here, so the link is written to the browser console. */
+export async function forgotPasswordApi(email) {
+  await delay();
+  const user = users.find((u) => u.email === email.trim().toLowerCase());
+  // The sample people have no password hash
+  if (user && !user.passwordHash) throw fail("The password of a demo account cannot be changed", { status: 400, code: "DEMO_ACCOUNT" });
+  if (user) {
+    const token = await sha256Hex(`${user.email}${Math.random()}`);
+    reset = { token, user };
+    console.info(`[mock] Link to set a new password: /reset-password#${token}`);
+  }
+  return { ok: true };
+}
+
+export async function resetPasswordApi(token, password) {
+  await delay();
+  if (!reset || reset.token !== token) throw fail("This link has expired or was used before", { status: 400, code: "BAD_LINK" });
+  const { user } = reset;
+  user.passwordHash = await sha256Hex(password);
+  reset = null;
+  return { email: user.email, portal: getPortal(user.role) };
 }
 
 export async function signupApi({ name, email, password, phone = "" }) {
   await delay();
   if (!name || !email || !password) throw new Error("All fields are required");
   if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
-    throw new Error("An account with this email already exists");
+    throw fail("An account with this email already exists", { status: 409 });
   }
   const passwordHash = await sha256Hex(password);
   const newUser = {

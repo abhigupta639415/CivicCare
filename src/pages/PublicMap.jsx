@@ -18,7 +18,8 @@ import IssuePhoto, { getPhotos } from "../components/IssuePhoto";
 import UpvoteButton from "../components/UpvoteButton";
 import { PriorityBadge, SlaBadge, StatusBadge } from "../components/Badges";
 import { LoadError, Spinner, useIsSlow } from "../components/States";
-import { prefersReducedMotion } from "../components/Motion";
+import { SIGN_IN_PATH } from "../utils/roles";
+import { prefersReducedMotion } from "../utils/transitions";
 import { useDocumentTitle } from "../components/Page";
 
 const STATUSES = ["Pending", "In Progress", "Resolved"];
@@ -213,7 +214,7 @@ export default function PublicMap() {
 
   async function handleUpvote(id) {
     if (!user) {
-      navigate("/login");
+      navigate(SIGN_IN_PATH.citizen);
       return;
     }
     replace(await toggleUpvote(id, user.id));

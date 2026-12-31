@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import i18n from "../i18n";
+import { changeScreen } from "../utils/transitions";
 
 const ThemeContext = createContext(null);
 
@@ -43,7 +44,8 @@ export function ThemeProvider({ children }) {
   const [contrast, setContrast] = useState(getInitialContrast);
   const [fontScale, setFontScale] = useState(getInitialFontScale);
 
-  useEffect(() => {
+  // Before the screen is painted, so that a transition catches the finished new look
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme", theme);
     try {
@@ -55,7 +57,7 @@ export function ThemeProvider({ children }) {
     if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#081012" : "#26363a");
   }, [theme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute("data-contrast", contrast);
     try {
       localStorage.setItem(CONTRAST_KEY, contrast);
@@ -64,7 +66,7 @@ export function ThemeProvider({ children }) {
     }
   }, [contrast]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute("data-font-scale", fontScale);
     try {
       localStorage.setItem(FONT_KEY, fontScale);
@@ -83,8 +85,10 @@ export function ThemeProvider({ children }) {
     return () => i18n.off("languageChanged", syncLang);
   }, []);
 
-  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
-  const toggleContrast = () => setContrast((c) => (c === "high" ? "normal" : "high"));
+  const toggleTheme = (event) =>
+    changeScreen(() => setTheme((t) => (t === "dark" ? "light" : "dark")), event.currentTarget);
+  const toggleContrast = (event) =>
+    changeScreen(() => setContrast((c) => (c === "high" ? "normal" : "high")), event.currentTarget);
 
   return (
     <ThemeContext.Provider
@@ -95,7 +99,7 @@ export function ThemeProvider({ children }) {
         contrast,
         toggleContrast,
         fontScale,
-        setFontScale,
+        setFontScale: (scale) => changeScreen(() => setFontScale(scale)),
       }}
     >
       {children}
