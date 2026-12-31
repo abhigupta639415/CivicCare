@@ -38,10 +38,10 @@ const FALLBACK = CATEGORY_META.Other;
 
 export const getCategory = (category) => CATEGORY_META[category] || FALLBACK;
 
-/** Our own drawing of the problem, for reports that came without a photo. */
-export const categoryArt = (category) => `/samples/${getCategory(category).slug}.svg`;
+/** The kind with this slug, as used in links such as /citizen/report?kind=water */
+export const findCategory = (slug) => Object.keys(CATEGORY_META).find((name) => CATEGORY_META[name].slug === slug) || "";
 
-/** Urgency decides the colour of a pin or a milestone; fixed work is always green. */
+/** Urgency decides the colour of a pin; resolved work is always green. */
 export const URGENCY_VAR = {
   Critical: "var(--pin-critical)",
   High: "var(--pin-high)",

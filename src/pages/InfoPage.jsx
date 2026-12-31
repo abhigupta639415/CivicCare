@@ -8,7 +8,7 @@ export default function InfoPage({ page }) {
 
   return (
     <Page title={title} subtitle={subtitle}>
-      <article className="prose">
+      <article className="panel prose">
         {sections.map((section) => (
           <section key={section.heading}>
             <h2>{section.heading}</h2>

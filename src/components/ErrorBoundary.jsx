@@ -1,6 +1,6 @@
 import React from "react";
+import { TriangleAlert } from "lucide-react";
 import i18n from "../i18n";
-import Roller from "./Roller";
 
 export default class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -17,7 +17,7 @@ export default class ErrorBoundary extends React.Component {
     if (!this.state.hasError) return this.props.children;
     return (
       <main className="wrap lost">
-        <Roller isResting />
+        <TriangleAlert size={44} strokeWidth={1.5} aria-hidden="true" />
         <h1>{i18n.t("crash.title")}</h1>
         <p>{i18n.t("crash.text")}</p>
         <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>

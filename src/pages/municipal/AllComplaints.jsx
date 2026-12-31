@@ -10,12 +10,13 @@ import DataTable from "../../components/DataTable";
 import FilterTabs from "../../components/FilterTabs";
 import IssueSheet from "../../components/IssueSheet";
 import Page from "../../components/Page";
-import { PriorityBadge, SlaBadge, StatusBadge } from "../../components/Badges";
+import complaintColumns from "../../components/complaintColumns";
 import { EmptyState, LoadError, Loading } from "../../components/States";
-import { countByStatus, getAddress, getDeadline, getVotes } from "../../utils/journey";
+import { countByStatus, getAddress, getDeadline } from "../../utils/journey";
 
 export default function AllComplaints() {
-  const { t } = useTranslation();
+  const translation = useTranslation();
+  const { t } = translation;
   const { user } = useAuth();
   const [workers, setWorkers] = useState([]);
   const [department, setDepartment] = useState("All");
@@ -45,29 +46,16 @@ export default function AllComplaints() {
     status === "Late" ? getDeadline(issue)?.isLate : status === "All" || issue.status === status
   );
 
-  const columns = [
-    {
-      key: "title",
-      header: t("issue.title"),
-      isLead: true,
-      render: (issue) => (
-        <span className="table__title">
-          <button type="button" onClick={() => open(issue)}>
-            {issue.title}
-          </button>
-          <span className="table__sub small" style={{ display: "block", fontWeight: 400 }}>
-            {issue.id}, {t(`department.${issue.department}`, issue.department)}
-            {issue.isHidden && <span className="badge pill-danger" style={{ marginLeft: "0.5rem" }}>{t("moderate.isHidden")}</span>}
-          </span>
-        </span>
-      ),
-    },
-    { key: "priority", header: t("issue.urgency"), render: (issue) => <PriorityBadge priority={issue.priority} /> },
-    { key: "sla", header: t("issue.due"), render: (issue) => <SlaBadge issue={issue} /> },
-    { key: "status", header: t("issue.status"), render: (issue) => <StatusBadge status={issue.status} /> },
-    { key: "assignedTo", header: t("issue.assignedTo"), render: (issue) => issue.assignedTo || <span className="muted">{t("issue.nobody")}</span> },
-    { key: "votes", header: t("issue.votes"), isNumber: true, render: getVotes },
-  ];
+  const columns = complaintColumns(translation, {
+    onOpen: open,
+    sub: (issue) => (
+      <>
+        {issue.id}, {t(`department.${issue.department}`, issue.department)}{" "}
+        {issue.isHidden && <span className="badge pill-danger">{t("moderate.isHidden")}</span>}
+      </>
+    ),
+  });
+  const shownColumns = ["title", "lodged", "priority", "due", "status", "assignedTo", "votes"].map((key) => columns[key]);
 
   return (
     <Page title={t("nav.allComplaints")} subtitle={t("all.subtitle")}>
@@ -78,7 +66,7 @@ export default function AllComplaints() {
           onChange={setStatus}
           options={[
             { value: "All", label: t("common.all"), count: counts.total },
-            { value: "Late", label: t("chart.overdue"), count: counts.overdue },
+            { value: "Late", label: t("stats.overdue"), count: counts.overdue },
             { value: "Pending", label: t("status.Pending"), count: counts.pending },
             { value: "In Progress", label: t("status.In Progress"), count: counts.inProgress },
             { value: "Resolved", label: t("status.Resolved"), count: counts.resolved },
@@ -112,11 +100,11 @@ export default function AllComplaints() {
       </div>
 
       {error && <LoadError message={error} onRetry={refresh} />}
-      {!issues && !error && <Loading shape="rows" />}
+      {!issues && !error && <Loading />}
       {issues && rows.length === 0 && <EmptyState title={t("all.noneTitle")} text={t("all.noneText")} />}
       {rows.length > 0 && (
         <div className="panel">
-          <DataTable columns={columns} rows={rows} caption={t("nav.allComplaints")} />
+          <DataTable columns={shownColumns} rows={rows} caption={t("nav.allComplaints")} />
         </div>
       )}
 

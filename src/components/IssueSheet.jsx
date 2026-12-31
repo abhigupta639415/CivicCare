@@ -4,17 +4,15 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { CheckCheck, CheckCircle2, Hourglass, RotateCcw, Star, Wrench } from "lucide-react";
 import Sheet from "./Sheet";
-import Journey from "./Journey";
-import Milestone from "./Milestone";
-import CompareSlider from "./CompareSlider";
-import IssuePhoto from "./IssuePhoto";
+import Progress from "./Progress";
+import { IssuePhotos } from "./IssuePhoto";
 import PhotoPicker from "./PhotoPicker";
 import UpvoteButton from "./UpvoteButton";
-import { PriorityBadge, StatusBadge } from "./Badges";
+import { PriorityBadge, SlaBadge, StatusBadge } from "./Badges";
 import { useToast } from "./Toast";
 import usePhotos from "../hooks/usePhotos";
-import { getAddress, getDeadline, needsConfirmation } from "../utils/journey";
-import { getCategory, urgencyColor } from "../utils/categories";
+import { getAddress, needsConfirmation } from "../utils/journey";
+import { getCategory } from "../utils/categories";
 import { formatDateTime } from "../utils/format";
 
 const STATUS_CHOICES = [
@@ -22,7 +20,7 @@ const STATUS_CHOICES = [
   { value: "In Progress", icon: Wrench },
   { value: "Resolved", icon: CheckCircle2 },
 ];
-const LOG_COLOR = { Pending: "var(--paint)", "In Progress": "var(--info)", Resolved: "var(--success)" };
+const LOG_COLOR = { Pending: "var(--warning)", "In Progress": "var(--info)", Resolved: "var(--success)" };
 
 /** Runs an action, holds the buttons while it does, and says so if it fails. */
 function useAction() {
@@ -107,7 +105,7 @@ function CitizenCheck({ issue, onConfirm }) {
                 <fieldset className="stars">
                   <legend>{t("check.rating")}</legend>
                   {[1, 2, 3, 4, 5].map((value) => (
-                    <label key={value} className="star" data-on={value <= rating} style={{ "--i": value }}>
+                    <label key={value} className="star" data-on={value <= rating}>
                       <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} aria-label={t("check.stars", { count: value })} />
                       <Star size={26} strokeWidth={1.75} aria-hidden="true" />
                     </label>
@@ -134,7 +132,7 @@ function CitizenCheck({ issue, onConfirm }) {
                   </span>
                 )}
               </div>
-              <button type="submit" className="btn btn-primary" disabled={isBusy}>
+              <button type="submit" className={`btn btn-primary ${isBusy ? "is-busy" : ""}`} disabled={isBusy}>
                 {t(isBusy ? "common.saving" : isReopening ? "check.sendReopen" : "check.sendConfirm")}
               </button>
             </div>
@@ -211,7 +209,7 @@ function StatusForm({ issue, onUpdateStatus }) {
         <label htmlFor="work-note">{t("work.note")}</label>
         <textarea id="work-note" className="textarea" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
       </div>
-      <button type="submit" className="btn btn-primary" disabled={isBusy}>
+      <button type="submit" className={`btn btn-primary ${isBusy ? "is-busy" : ""}`} disabled={isBusy}>
         {t(isBusy ? "common.saving" : "work.save")}
       </button>
     </form>
@@ -243,7 +241,7 @@ export function WorkerPicker({ issue, workers, onAssign, id = "worker" }) {
           </option>
         ))}
       </select>
-      <button type="submit" className="btn btn-primary" disabled={isBusy || !workerId || workerId === issue.assignedToId}>
+      <button type="submit" className={`btn btn-primary ${isBusy ? "is-busy" : ""}`} disabled={isBusy || !workerId || workerId === issue.assignedToId}>
         {t(isBusy ? "common.saving" : "assign.button")}
       </button>
     </form>
@@ -300,28 +298,49 @@ function Moderation({ issue, onMerge, onFlag }) {
 /** One report, in full. What each role may do with it depends on which handlers it is given. */
 export default function IssueSheet({ issue, currentUser, workers, onClose, onUpdateStatus, onAssign, onConfirm, onUpvote, onFlag, onMerge }) {
   const { t, i18n } = useTranslation();
-  const photos = issue.images?.length ? issue.images : [issue.image || ""];
-  const repair = issue.resolutionProof?.images?.[0];
   const proofNote = issue.resolutionProof?.note;
   const confirmation = issue.citizenConfirmation;
-  const deadline = getDeadline(issue);
   const isMine = currentUser && issue.reporterId === currentUser.id;
   const place = [getAddress(issue), issue.location?.ward, issue.location?.zone].filter(Boolean).join(", ");
 
+  const facts = [
+    {
+      label: "issue.description",
+      value: (
+        <span className="sheet__text">
+          {issue.description}
+          {issue.voiceNoteText && <span className="muted small"> {t("issue.voiceNote", { text: issue.voiceNoteText })}</span>}
+        </span>
+      ),
+    },
+    { label: "issue.place", value: place || t("issue.noAddress") },
+    { label: "issue.department", value: t(`department.${issue.department}`, issue.department) },
+    { label: "issue.lodged", value: formatDateTime(issue.createdAt, i18n.language) },
+    { label: "issue.reportedBy", value: issue.reportedBy },
+    { label: "issue.assignedTo", value: issue.assignedTo || t("issue.nobody") },
+    { label: "issue.whyUrgent", value: issue.priorityReason },
+  ].filter(({ value }) => value);
+
+  // Before and after the work is what the citizen checks, so then the photographs come first
+  const hasRepair = Boolean(issue.resolutionProof?.images?.length);
+  const photographs = (
+    <section>
+      <h3>{t("issue.photos")}</h3>
+      <IssuePhotos issue={issue} />
+    </section>
+  );
+
   return (
     <Sheet title={issue.title} kicker={`${issue.id}, ${t(`category.${getCategory(issue.category).slug}`)}`} onClose={onClose}>
-      {repair ? (
-        <CompareSlider issue={issue} before={photos[0]} after={repair} />
-      ) : (
-        <div className="sheet__photos">
-          {photos.map((src, index) => (
-            <IssuePhoto key={src || index} issue={issue} src={src} alt={t("photo.ofIssue", { title: issue.title, number: index + 1 })} />
-          ))}
-        </div>
-      )}
-
-      <Journey issue={issue} />
-
+      <div className="sheet__badges">
+        <StatusBadge status={issue.status} />
+        <PriorityBadge priority={issue.priority} />
+        <SlaBadge issue={issue} />
+        {issue.isFlagged && <span className="badge pill-danger">{t("moderate.flagged")}</span>}
+        {onUpvote && <UpvoteButton issue={issue} currentUserId={currentUser?.id} onUpvote={onUpvote} />}
+      </div>
+      <Progress issue={issue} />
+      {hasRepair && photographs}
       {onConfirm && isMine && needsConfirmation(issue) && <CitizenCheck issue={issue} onConfirm={onConfirm} />}
 
       {confirmation?.reopened && issue.status !== "Resolved" && (
@@ -333,50 +352,19 @@ export default function IssueSheet({ issue, currentUser, workers, onClose, onUpd
         </div>
       )}
 
-      <div className="sheet__lead">
-        <div>
-          <p>{issue.description}</p>
-          {issue.voiceNoteText && <p className="muted small">{t("issue.voiceNote", { text: issue.voiceNoteText })}</p>}
-          <div className="sheet__badges">
-            <StatusBadge status={issue.status} />
-            <PriorityBadge priority={issue.priority} />
-            {issue.isFlagged && <span className="badge pill-danger">{t("moderate.flagged")}</span>}
-            {onUpvote && <UpvoteButton issue={issue} currentUserId={currentUser?.id} onUpvote={onUpvote} withLabel />}
-          </div>
-        </div>
-        {deadline && (
-          <Milestone
-            color={deadline.isLate ? "var(--pin-high)" : urgencyColor(issue)}
-            value={deadline.value}
-            unit={t(`sla.stone.${deadline.isLate ? "late" : "left"}.${deadline.unit}`, { count: deadline.value })}
-          />
-        )}
-      </div>
+      <section>
+        <h3>{t("issue.details")}</h3>
+        <dl className="facts">
+          {facts.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{t(label)}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <dl className="facts">
-        <div>
-          <dt>{t("issue.place")}</dt>
-          <dd>{place || t("issue.noAddress")}</dd>
-        </div>
-        <div>
-          <dt>{t("issue.department")}</dt>
-          <dd>{t(`department.${issue.department}`, issue.department)}</dd>
-        </div>
-        <div>
-          <dt>{t("issue.assignedTo")}</dt>
-          <dd>{issue.assignedTo || t("issue.nobody")}</dd>
-        </div>
-        <div>
-          <dt>{t("issue.reportedBy")}</dt>
-          <dd>{issue.reportedBy}</dd>
-        </div>
-        {issue.priorityReason && (
-          <div>
-            <dt>{t("issue.whyUrgent")}</dt>
-            <dd>{issue.priorityReason}</dd>
-          </div>
-        )}
-      </dl>
+      {!hasRepair && photographs}
 
       {proofNote && (
         <div className="box box--done">
@@ -401,10 +389,10 @@ export default function IssueSheet({ issue, currentUser, workers, onClose, onUpd
       {onMerge && onFlag && <Moderation issue={issue} onMerge={onMerge} onFlag={onFlag} />}
 
       <section>
-        <h3 style={{ marginBottom: "0.875rem", fontSize: "1.1875rem" }}>{t("issue.log")}</h3>
+        <h3>{t("issue.log")}</h3>
         <ol className="log">
           {(issue.timeline || []).map((entry, index) => (
-            <li key={index} style={{ "--dot": LOG_COLOR[entry.status] || "var(--paint)" }}>
+            <li key={index} style={{ "--dot": LOG_COLOR[entry.status] || "var(--warning)" }}>
               <strong>{entry.note || t(`status.${entry.status}`, entry.status)}</strong>
               <span>
                 {[entry.by, formatDateTime(entry.at, i18n.language)].filter(Boolean).join(", ")}

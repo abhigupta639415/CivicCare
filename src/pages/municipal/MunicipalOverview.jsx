@@ -1,46 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, ClipboardList, Hourglass, TimerOff, Wrench } from "lucide-react";
 import { getDashboardStats, getIssues } from "../../api";
 import DataTable from "../../components/DataTable";
 import DepartmentBars from "../../components/DepartmentBars";
-import Milestone, { MilestoneRow } from "../../components/Milestone";
+import Figures from "../../components/Figures";
 import Page from "../../components/Page";
+import { SlaBadge } from "../../components/Badges";
 import { LoadError, Loading } from "../../components/States";
-import { byDeadline, getDeadline } from "../../utils/journey";
-import { urgencyColor } from "../../utils/categories";
+import { byDeadline } from "../../utils/journey";
 
 const SHOWN = 5;
 
-/** Open work that is late or due next, which is what this page is opened for. */
+/** Open work that is overdue or due next, which is what this page is opened for. */
 function NextUp({ issues }) {
   const { t } = useTranslation();
   const open = issues.filter((issue) => issue.status !== "Resolved").sort(byDeadline).slice(0, SHOWN);
-  if (!open.length) return <p className="muted">{t("overview.nothingOpen")}</p>;
+  if (!open.length) return <p className="panel__body muted">{t("overview.nothingOpen")}</p>;
   return (
     <ul className="next-up">
-      {open.map((issue) => {
-        const deadline = getDeadline(issue);
-        return (
-          <li key={issue.id}>
-            <Milestone
-              size="sm"
-              color={deadline?.isLate ? "var(--pin-high)" : urgencyColor(issue)}
-              value={deadline?.value ?? "?"}
-              className="next-up__stone"
-            />
-            <span>
-              <Link to={`/municipal/issues?issue=${encodeURIComponent(issue.id)}`}>{issue.title}</Link>
-              <span className="muted small">
-                {deadline && t(`sla.${deadline.isLate ? "late" : "left"}.${deadline.unit}`, { count: deadline.value })}
-                {". "}
-                {issue.assignedTo ? t("journey.nowWith", { name: issue.assignedTo }) : t("issue.nobody")}
-              </span>
+      {open.map((issue) => (
+        <li key={issue.id}>
+          <span>
+            <Link to={`/municipal/issues?issue=${encodeURIComponent(issue.id)}`}>{issue.title}</Link>
+            <span className="table__sub">
+              {issue.id}, {issue.assignedTo ? t("issue.with", { name: issue.assignedTo }) : t("issue.nobody")}
             </span>
-          </li>
-        );
-      })}
+          </span>
+          <SlaBadge issue={issue} />
+        </li>
+      ))}
     </ul>
   );
 }
@@ -75,6 +64,7 @@ export default function MunicipalOverview() {
 
   return (
     <Page
+      isHome
       title={t("overview.title")}
       subtitle={t("overview.subtitle")}
       action={
@@ -84,41 +74,39 @@ export default function MunicipalOverview() {
       }
     >
       {error && <LoadError message={error} onRetry={load} />}
-      {!data && !error && <Loading shape="rows" />}
+      {!data && !error && <Loading />}
       {stats && (
-        <>
-          <MilestoneRow
-            label={t("home.figures")}
-            items={[
-              { label: t("stats.totalComplaints"), value: stats.total, color: "var(--pin-total)", icon: ClipboardList },
-              { label: t("status.Pending"), value: stats.pending, color: "var(--pin-medium)", icon: Hourglass },
-              { label: t("status.In Progress"), value: stats.inProgress, color: "var(--pin-progress)", icon: Wrench },
-              { label: t("status.Resolved"), value: stats.resolved, color: "var(--pin-fixed)", icon: CheckCircle2 },
-              { label: t("stats.overdue"), value: stats.overdue || 0, color: "var(--pin-high)", icon: TimerOff },
-            ]}
-          />
+        <div className="stack">
+          <section className="panel" aria-labelledby="figures">
+            <div className="panel__head">
+              <h2 id="figures">{t("home.figures")}</h2>
+            </div>
+            <Figures counts={{ ...stats, overdue: stats.overdue || 0 }} />
+          </section>
           <div className="overview">
-            <section className="panel panel--pad" aria-labelledby="next-up">
-              <div className="section-head">
+            <section className="panel" aria-labelledby="next-up">
+              <div className="panel__head">
                 <h2 id="next-up">{t("overview.nextUp")}</h2>
                 <Link to="/municipal/issues">{t("common.viewAll")}</Link>
               </div>
               <NextUp issues={data.issues} />
             </section>
-            <section className="panel panel--pad" aria-labelledby="by-department">
-              <div className="section-head">
+            <section className="panel" aria-labelledby="by-department">
+              <div className="panel__head">
                 <h2 id="by-department">{t("overview.byDepartment")}</h2>
               </div>
-              <DepartmentBars rows={stats.leaderboard || []} />
+              <div className="panel__body">
+                <DepartmentBars rows={stats.leaderboard || []} />
+              </div>
             </section>
           </div>
           <section className="panel" aria-labelledby="performance">
-            <div className="section-head panel--pad" style={{ marginBottom: 0 }}>
+            <div className="panel__head">
               <h2 id="performance">{t("overview.performance")}</h2>
             </div>
             <DataTable columns={columns} rows={stats.leaderboard || []} rowKey="department" caption={t("overview.performance")} />
           </section>
-        </>
+        </div>
       )}
     </Page>
   );

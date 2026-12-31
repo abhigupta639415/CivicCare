@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import { useAuth } from "./context/AuthContext";
 import { getRoleHome } from "./utils/roles";
-import Login from "./pages/Login";
+import Landing from "./pages/Landing";
 import InfoPage from "./pages/InfoPage";
 import NotFound from "./pages/NotFound";
 
@@ -43,7 +43,7 @@ export default function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/" element={<Navigate to={home} replace />} />
-        <Route path="/login" element={user ? <Navigate to={home} replace /> : <Login />} />
+        <Route path="/login" element={user ? <Navigate to={home} replace /> : <Landing />} />
         <Route path="/map" element={<PublicMap />} />
         {Object.entries(PAGES).flatMap(([role, pages]) =>
           Object.entries(pages).map(([path, page]) => (

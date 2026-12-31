@@ -50,7 +50,7 @@ export default function NotificationBell() {
     <Popover
       onOpen={load}
       button={(props) => (
-        <button type="button" className="icon-btn bell" data-new={unread > 0} aria-label={t("notes.label", { count: unread })} {...props}>
+        <button type="button" className="icon-btn bell" aria-label={t("notes.label", { count: unread })} {...props}>
           <Bell size={20} strokeWidth={2} aria-hidden="true" />
           {unread > 0 && <span className="bell__count">{unread > 9 ? "9+" : unread}</span>}
         </button>

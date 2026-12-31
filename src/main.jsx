@@ -1,14 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import "@fontsource-variable/anek-latin/wdth.css";
-import "@fontsource/anek-devanagari/400.css";
-import "@fontsource/anek-devanagari/700.css";
+import "@fontsource-variable/noto-sans";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/layout.css";
 import "./styles/components.css";
-import "./styles/street.css";
 import "./styles/pages.css";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";

@@ -1,331 +1,240 @@
 /* ==========================================================================
-   CivicCare design tokens: "the street, cut open"
-   Neel (indigo) in limewash, rani pink for the main action, kerb-paint yellow on the road.
-   Supports light (day) | dark (night) | high contrast | text size A- / A / A+
+   CivicCare design tokens
+   White and light, with the teal and the orange of the logo. Dark colour only in the top strip and the footer.
+   Orange marks the one main action.
+   Green, amber, red and blue only ever mean status.
+   Supports light | dark | high contrast | text size A- / A / A+
    ========================================================================== */
 
 :root {
-  /* Anek is drawn as one family for Indian scripts, so English and Hindi carry the same weight. */
-  --font-sans: "Anek Latin Variable", "Anek Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* For Hindi words on an English page: no need to download a font for one label. */
+  --font-sans: "Noto Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* For the one Hindi label on an English page: no need to download a font for it. */
   --font-system: system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
 
   --text-12: 0.8125rem;
-  --text-14: 0.9375rem;
-  --text-16: 1.0625rem;
-  --text-20: 1.3125rem;
-  --text-24: 1.625rem;
-  --text-32: clamp(1.875rem, 1.35rem + 1.9vw, 2.625rem);
-  --text-hero: clamp(2.375rem, 1.6rem + 2.4vw, 3.625rem);
-  --line-height: 1.55;
-
-  --space-4: 1rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-20: 1.25rem;
+  --text-24: clamp(1.3125rem, 1.15rem + 0.7vw, 1.625rem);
+  --text-32: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --text-hero: clamp(1.75rem, 1.2rem + 2.1vw, 2.75rem);
+  --line-height: 1.6;
 
   --max-width: 76rem;
   --gutter: clamp(1rem, 4vw, 2rem);
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --radius-pill: 999px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --border-width: 1px;
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-settle: cubic-bezier(0.34, 1.4, 0.5, 1);
-  --transition: 160ms ease;
+  /* One pace for every change of state */
+  --transition: 180ms ease;
 
-  /* Brand */
-  --primary-900: #121c47;
-  --primary-700: #1d3fa8;
-  --primary-600: #2b52cc;
-  --primary-100: #c3d0f4;
-  --primary-50: #e9eefc;
+  --primary-700: #0f6b64;
+  --primary-600: #0a4d48;
+  --primary-100: #bfdedb;
+  --primary-50: #edf6f5;
   --primary-on: #ffffff;
 
-  /* Rani pink: kept for the one action that matters most, reporting a problem */
-  --signal: #d11a57;
-  --signal-hover: #b4124a;
-  --signal-ink: #ffffff;
+  --signal: #f58755;
+  --signal-hover: #ee7440;
+  --signal-active: #dc622e;
+  --signal-ink: #1f0e05;
+  --teal: #0f6b64;
 
-  /* Kerb-paint yellow: only on things that belong to the road */
-  --paint: #ffc420;
-  --paint-ink: #241a00;
-
-  /* The street scene has its own blue, which stays blue at night */
-  --art-blue: #2446b4;
-
-  --bg: #f1f4fb;
+  --bg: #f6f8f8;
   --surface: #ffffff;
-  --surface-2: #f7f9fe;
-  --border: #d6ddef;
-  --border-strong: #7a87ab;
-  --text: #141c3a;
-  --text-muted: #4d587c;
+  --surface-2: #f7faf9;
+  --border: #d5dfde;
+  --border-strong: #71858a;
+  --text: #1a2a2e;
+  --text-muted: #4a5d61;
+  --heading: #1f3338;
 
-  --success: #1e8a4c;
-  --success-text: #0f6133;
-  --success-bg: #e3f3e9;
-  --success-border: #b4dbc3;
+  --success: #1f8a4c;
+  --success-text: #14612f;
+  --success-bg: #e6f4ea;
+  --success-border: #b3dabf;
 
   --warning: #b7791f;
-  --warning-text: #7a4a05;
-  --warning-bg: #fdf1d6;
-  --warning-border: #eed49a;
+  --warning-text: #704600;
+  --warning-bg: #fff4d9;
+  --warning-border: #ecd08a;
 
-  --danger: #cb3a1b;
-  --danger-text: #98260e;
-  --danger-bg: #fce9e3;
-  --danger-border: #f1c0b2;
+  --danger: #c8321f;
+  --danger-text: #96200f;
+  --danger-bg: #fdebe8;
+  --danger-border: #f0bcb3;
 
-  --info: #2f6fdb;
-  --info-text: #1d4ea6;
-  --info-bg: #e6eefc;
-  --info-border: #bcd0f5;
+  --info: #2f69c2;
+  --info-text: #1c4a94;
+  --info-bg: #e7effb;
+  --info-border: #b9cdee;
 
-  --critical: #7e1023;
   --critical-text: #6d0d1e;
-  --critical-bg: #f8dbdf;
-  --critical-border: #e3a0aa;
+  --critical-bg: #f8dde1;
+  --critical-border: #e0a3ad;
 
-  /* Pins and milestone caps carry white icons, so these stay the same day and night */
-  --pin-critical: #7e1023;
-  --pin-high: #cb3a1b;
-  --pin-medium: #a5680f;
-  --pin-low: #2b52cc;
+  /* Map pins carry white icons, so these stay the same in light and dark */
+  --pin-critical: #7a1224;
+  --pin-high: #c8321f;
+  --pin-medium: #a2660c;
+  --pin-low: #2f69c2;
   --pin-fixed: #1a7a43;
-  --pin-progress: #2a63c4;
-  --pin-total: #465078;
 
-  /* The road and the milestones that stand on it */
-  --asphalt: #3a4153;
-  --asphalt-edge: #262c3b;
-  --road-paint: #f4f6fb;
-  --stone-face: #fdfdfb;
-  --stone-edge: #bfc8dc;
-  --stone-shade: rgba(20, 28, 58, 0.07);
-  --stone-text: #141c3a;
+  /* The top strip and the footer are dark in light mode as well */
+  --band-deep: #26363a;
+  --band-muted: #c9d5d7;
 
-  --footer-bg: #121c47;
-  --footer-text: #e9eefc;
-  --footer-muted: #b3bfe6;
+  /* The menu bar and the banner of the first page */
+  --menu-bg: #ffffff;
+  --banner-from: #ffffff;
+  --banner-to: #e3f1ef;
+  --banner-title: #12393a;
+  --banner-text: #3f5357;
+  --banner-lines: rgba(15, 107, 100, 0.13);
 
-  --shadow-card: 0 1px 0 rgba(20, 28, 58, 0.05), 0 10px 24px -18px rgba(20, 28, 58, 0.4);
-  --shadow-lift: 0 1px 0 rgba(20, 28, 58, 0.06), 0 22px 38px -22px rgba(20, 28, 58, 0.55);
-  --shadow-modal: 0 24px 70px -18px rgba(12, 18, 48, 0.55);
-  --overlay: rgba(12, 18, 48, 0.6);
+  --shadow-card: 0 1px 2px rgba(20, 50, 52, 0.06);
+  --shadow-raised: 0 4px 14px rgba(20, 50, 52, 0.13);
+  --shadow-modal: 0 10px 36px rgba(14, 38, 40, 0.24);
+  --overlay: rgba(18, 32, 35, 0.55);
 
-  --focus-outline: #1d3fa8;
-  --focus-halo: 0 0 0 4px rgba(43, 82, 204, 0.22);
+  --focus-outline: #0f6b64;
+  --focus-halo: 0 0 0 4px rgba(15, 107, 100, 0.22);
 
-  --skeleton-base: #dfe6f5;
-  --skeleton-shine: #eef2fb;
-
-  /* Street scene, daytime */
-  --sky-top: #17265c;
-  --sky-mid: #5474b8;
-  --sky-low: #f7bf93;
-  --hill-far: #7d86b3;
-  --hill-near: #4f5d86;
-  --leaf: #4a7f63;
-  --leaf-deep: #2f5f50;
-  --trunk: #5d4236;
-  --wall-a: #e2a95e;
-  --wall-b: #6fa9ad;
-  --wall-c: #d98390;
-  --wall-d: #e6dcc3;
-  --wall-shade: rgba(36, 24, 62, 0.2);
-  --trim: #fbf3e4;
-  --window: #2a3358;
-  --window-lit: #ffd27a;
-  --metal: #4a536e;
-  --metal-light: #8c96b4;
-  --soil-1: #a5523d;
-  --soil-2: #883f33;
-  --soil-3: #66302c;
-  --soil-fleck: rgba(255, 226, 190, 0.16);
-  --gravel: #7f7a80;
-  --pipe: #3f86c4;
-  --pipe-light: #7fb8e6;
-  --drain-wall: #a3a7b4;
-  --drain-air: #231f2b;
-  --drain-water: #4f8784;
-  --leak: #8fd3f2;
-  --lamp-cone: 0.55;
-  --stars: 0.25;
-  --scene-text: #ffffff;
-  --scene-text-soft: #e3eafc;
+  --skeleton-base: #e3eae9;
+  --skeleton-shine: #f1f5f5;
 }
 
-/* ---------- Night ---------- */
+/* ---------- Dark ---------- */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --primary-900: #0a0f26;
-  --primary-700: #8fabff;
-  --primary-600: #afc3ff;
-  --primary-100: rgba(143, 171, 255, 0.34);
-  --primary-50: #1d2850;
-  --primary-on: #0b1535;
+  --primary-700: #74c9bf;
+  --primary-600: #9adcd4;
+  --primary-100: #2b5650;
+  --primary-50: #17312f;
+  --primary-on: #06201d;
 
-  --signal: #ff6b9c;
-  --signal-hover: #ff8bb1;
+  --bg: #0d1719;
+  --surface: #142124;
+  --surface-2: #1a2a2d;
+  --border: #2b3f43;
+  --border-strong: #6f888d;
+  --text: #e6eeee;
+  --text-muted: #a7b9bb;
+  --heading: #d8eae8;
 
-  --bg: #0b1024;
-  --surface: #141b36;
-  --surface-2: #1b2444;
-  --border: #2c3760;
-  --border-strong: #6f7db0;
-  --text: #e9edfb;
-  --text-muted: #a7b2d6;
-
-  --success: #35a866;
-  --success-text: #84dca9;
-  --success-bg: #10291d;
-  --success-border: #255a3d;
+  --success: #37a566;
+  --success-text: #8bdca9;
+  --success-bg: #11291c;
+  --success-border: #285a3c;
 
   --warning: #d99a2b;
-  --warning-text: #f3cb7c;
-  --warning-bg: #2c220d;
-  --warning-border: #5f4817;
+  --warning-text: #f2cc80;
+  --warning-bg: #2b220f;
+  --warning-border: #5d4819;
 
-  --danger: #f0664a;
-  --danger-text: #ffb3a1;
-  --danger-bg: #371a18;
-  --danger-border: #77382c;
+  --danger: #ea6a53;
+  --danger-text: #ffb4a6;
+  --danger-bg: #351a18;
+  --danger-border: #74382e;
 
-  --info: #5b8df5;
-  --info-text: #abc6ff;
-  --info-bg: #17264c;
-  --info-border: #2f4c8e;
+  --info: #5d92ea;
+  --info-text: #afcbfb;
+  --info-bg: #182846;
+  --info-border: #305089;
 
-  --critical: #ff8a9c;
   --critical-text: #ffc4cd;
-  --critical-bg: #451522;
-  --critical-border: #8a3547;
+  --critical-bg: #421622;
+  --critical-border: #853648;
 
-  --asphalt: #232a42;
-  --asphalt-edge: #3a4467;
-  --road-paint: #dbe1f2;
-  --stone-face: #e4e8f3;
-  --stone-edge: #a3aecb;
-  --stone-shade: rgba(11, 16, 36, 0.14);
+  --band-deep: #081012;
+  --band-muted: #b4c5c7;
 
-  --footer-bg: #080c1e;
-  --footer-text: #dfe6fb;
-  --footer-muted: #98a5cf;
+  --teal: #74c9bf;
+  --menu-bg: #18272a;
+  --banner-from: #101c1e;
+  --banner-to: #17353a;
+  --banner-title: #f1f8f7;
+  --banner-text: #b7c9ca;
+  --banner-lines: rgba(116, 201, 191, 0.12);
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 14px 28px -20px rgba(0, 0, 0, 0.9);
-  --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 40px -22px rgba(0, 0, 0, 0.95);
-  --shadow-modal: 0 28px 80px -18px rgba(0, 0, 0, 0.85);
-  --overlay: rgba(3, 5, 16, 0.75);
+  --shadow-card: none;
+  --shadow-raised: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --overlay: rgba(2, 6, 16, 0.72);
 
-  --focus-outline: #afc3ff;
-  --focus-halo: 0 0 0 4px rgba(143, 171, 255, 0.28);
+  --focus-outline: #9adcd4;
+  --focus-halo: 0 0 0 4px rgba(116, 201, 191, 0.26);
 
-  --skeleton-base: #1c2546;
-  --skeleton-shine: #273258;
-
-  --sky-top: #060a1f;
-  --sky-mid: #101a44;
-  --sky-low: #2b3566;
-  --hill-far: #1a2450;
-  --hill-near: #121a3a;
-  --leaf: #24483f;
-  --leaf-deep: #17332f;
-  --trunk: #33262a;
-  --wall-a: #6b5239;
-  --wall-b: #38565f;
-  --wall-c: #6a4152;
-  --wall-d: #5a5868;
-  --wall-shade: rgba(0, 0, 0, 0.26);
-  --trim: #a7a3b0;
-  --window: #141a34;
-  --window-lit: #ffcf70;
-  --metal: #454e6d;
-  --metal-light: #7480a3;
-  --soil-1: #5a2e2a;
-  --soil-2: #472423;
-  --soil-3: #341a1c;
-  --soil-fleck: rgba(255, 226, 190, 0.08);
-  --gravel: #4f4c58;
-  --pipe: #2f6596;
-  --pipe-light: #5a93c4;
-  --drain-wall: #666a7a;
-  --drain-air: #13111a;
-  --drain-water: #36605f;
-  --leak: #79c4e8;
-  --lamp-cone: 0.7;
-  --stars: 1;
-  --scene-text: #ffffff;
-  --scene-text-soft: #c9d5f7;
-  --signal-ink: #33061a;
+  --skeleton-base: #1d2e31;
+  --skeleton-shine: #273b3f;
 }
 
 /* ---------- High contrast ---------- */
 [data-contrast="high"][data-theme="light"] {
   --bg: #ffffff;
-  --surface: #ffffff;
   --surface-2: #f2f2f2;
   --border: #000000;
   --border-strong: #000000;
   --border-width: 2px;
   --text: #000000;
   --text-muted: #000000;
-  --primary-900: #0a1238;
-  --primary-700: #122a85;
-  --primary-600: #0a1d66;
-  --primary-50: #e9eefc;
-  --primary-100: #122a85;
-  --stone-edge: #000000;
-  --stone-text: #000000;
+  --heading: #000000;
+  --primary-700: #063f3a;
+  --primary-600: #000000;
+  --primary-100: #063f3a;
+  --band-deep: #000000;
+  --banner-to: #ffffff;
+  --banner-title: #000000;
+  --banner-text: #000000;
+  --band-muted: #ffffff;
   --success-text: #003d1c;
-  --warning-text: #4a2a00;
+  --warning-text: #452800;
   --danger-text: #7a0000;
   --info-text: #00245e;
   --success-border: #003d1c;
-  --warning-border: #4a2a00;
+  --warning-border: #452800;
   --danger-border: #7a0000;
   --info-border: #00245e;
-  --critical-border: #7a0000;
+  --critical-border: #6d0d1e;
   --focus-outline: #000000;
   --shadow-card: none;
-  --shadow-lift: none;
 }
 
 [data-contrast="high"][data-theme="dark"] {
   --bg: #000000;
   --surface: #000000;
-  --surface-2: #121212;
+  --surface-2: #141414;
   --border: #ffffff;
   --border-strong: #ffffff;
   --border-width: 2px;
   --text: #ffffff;
   --text-muted: #ffffff;
-  --primary-900: #000000;
-  --primary-700: #9db8ff;
-  --primary-600: #c6d5ff;
-  --primary-50: #141c3a;
-  --primary-100: #9db8ff;
+  --heading: #ffffff;
+  --primary-700: #9be8df;
+  --primary-600: #ffffff;
+  --primary-50: #0f2f2c;
+  --primary-100: #9be8df;
   --primary-on: #000000;
-  --stone-face: #ffffff;
-  --stone-text: #000000;
-  --stone-edge: #ffffff;
-  --footer-bg: #000000;
-  --success-border: #84dca9;
-  --warning-border: #f3cb7c;
-  --danger-border: #f7aaa4;
-  --info-border: #a6c6fb;
-  --critical-border: #ffc3bd;
+  --band-deep: #000000;
+  --menu-bg: #000000;
+  --banner-from: #000000;
+  --banner-to: #000000;
+  --banner-title: #ffffff;
+  --banner-text: #ffffff;
+  --band-muted: #ffffff;
+  --success-border: #8bdca9;
+  --warning-border: #f2cc80;
+  --danger-border: #ffb4a6;
+  --info-border: #afcbfb;
+  --critical-border: #ffc4cd;
   --focus-outline: #ffd84d;
-  --shadow-card: none;
-  --shadow-lift: none;
-  --scene-text: #ffffff;
-  --scene-text-soft: #ffffff;
 }
 
-[data-contrast="high"] main a:not(.btn) {
-  text-decoration: underline;
-}
+[data-contrast="high"] main a:not(.btn) { text-decoration: underline; }
 [data-contrast="high"] :focus-visible {
   outline: 3px solid var(--focus-outline) !important;
   outline-offset: 2px;

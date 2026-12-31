@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import en from "../src/i18n/en.js";
 import hi from "../src/i18n/hi.js";
 import { INFO } from "../src/i18n/info.js";
@@ -44,6 +44,5 @@ test("everything the server can send has a name in the app", () => {
   for (const category of CATEGORIES) {
     assert.ok(en.category[CATEGORY_META[category].slug], category);
     assert.equal(CATEGORY_META[category].department, CATEGORY_TO_DEPARTMENT[category]);
-    assert.ok(existsSync(new URL(`../public/samples/${CATEGORY_META[category].slug}.svg`, import.meta.url)), category);
   }
 });

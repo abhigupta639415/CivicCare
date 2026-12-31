@@ -4,6 +4,10 @@ const locale = (language) => (language?.startsWith("hi") ? "hi-IN-u-nu-latn" : "
 export const formatDate = (value, language) =>
   value ? new Date(value).toLocaleDateString(locale(language), { day: "numeric", month: "short" }) : "";
 
+/** 24 December 2026 */
+export const formatFullDate = (value, language) =>
+  new Date(value).toLocaleDateString(locale(language), { day: "numeric", month: "long", year: "numeric" });
+
 /** 24 Dec, 6:05 pm */
 export const formatDateTime = (value, language) =>
   value

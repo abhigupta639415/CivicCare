@@ -20,7 +20,7 @@ export default function DataTable({ columns, rows, rowKey = "id", caption }) {
                 <td
                   key={column.key}
                   data-label={column.header}
-                  className={[column.isNumber && "num", column.isLead && "table__lead"].filter(Boolean).join(" ") || undefined}
+                  className={[column.isNumber && "num", column.isLead && "table__lead", column.className].filter(Boolean).join(" ") || undefined}
                 >
                   {column.render ? column.render(row) : row[column.key]}
                 </td>

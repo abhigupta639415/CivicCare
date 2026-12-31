@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { getRoleHome } from "../utils/roles";
 
 export function useDocumentTitle(title) {
   const { t } = useTranslation();
@@ -9,8 +13,24 @@ export function useDocumentTitle(title) {
   }, [title, appName]);
 }
 
+function Breadcrumb({ title }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  return (
+    <nav aria-label={t("common.breadcrumb")}>
+      <ol className="crumbs">
+        <li>
+          <Link to={user ? getRoleHome(user.role) : "/login"}>{t("nav.home")}</Link>
+          <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+        </li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+  );
+}
+
 /** `takesOver` is for a screen that replaces another at the same address: it starts at the top and is read out. */
-export default function Page({ title, subtitle, action, takesOver = false, children }) {
+export default function Page({ title, subtitle, action, isHome = false, takesOver = false, children }) {
   const heading = useRef(null);
   useDocumentTitle(title);
 
@@ -22,6 +42,7 @@ export default function Page({ title, subtitle, action, takesOver = false, child
 
   return (
     <div className="wrap">
+      {!isHome && <Breadcrumb title={title} />}
       <div className="page-head">
         <div>
           <h1 ref={heading} tabIndex={takesOver ? -1 : undefined}>

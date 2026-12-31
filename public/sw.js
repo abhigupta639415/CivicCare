@@ -1,5 +1,5 @@
-const CACHE_NAME = "civiccare-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "civiccare-v2";
+const APP_SHELL = ["/", "/index.html", "/manifest.json", "/logo/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -22,12 +22,13 @@ CivicCare connects citizens, municipal administrators, electricians, and field w
 
 ## Design
 
-- **The street, cut open.** The first page is a Ranchi street in cross-section with five things broken. Each pin reports one, and it is sent on and fixed in front of you. In dark mode the same street is at night.
-- **Milestones.** Figures and progress stand along a road as Indian roadside milestones. A municipal truck shows how far a report has got: reported, assigned, fixed, confirmed.
-- **Before / After** is one picture with a handle to drag (or the arrow keys).
-- **Colours** (`src/styles/tokens.css`): neel (indigo) in limewash, rani pink only for reporting a problem, kerb-paint yellow only for things on the road. Green, orange and red only ever mean status, always with an icon and a word.
-- **Type:** Anek, one family drawn for both Latin and Devanagari.
-- **Motion** (`motion`): everything that moves by itself can be paused, and very little moves for people who ask their device for reduced motion.
+The look takes its cues from Indian government portals and the Digital Brand Identity Manual (DBIM) for colour, type and footer, and from GIGW for accessibility.
+
+- **Layout:** a top strip with display controls, a white masthead and menu bar, breadcrumbs, and a footer with policies and the date of the last update. Complaints are listed in tables, on phones as short entries.
+- **Colours** (`src/styles/tokens.css`): white and light, with the teal of the CivicCare logo. Its orange marks the one main action, lodging a complaint. Only the top strip and the footer are dark. Green, amber, red and blue only ever mean status, always with an icon and a word.
+- **Type:** Noto Sans, one family for English and Hindi.
+- **Transitions:** 180 ms changes of shade on buttons, links and tabs, and short fades when a page, menu or panel opens. Nothing moves by itself, and people who ask their device for reduced motion get even less.
+- **Not an official site:** the strip, the notice on the home page and the footer say that this is a prototype. It does not use the State Emblem or the logo of any government body.
 
 ---
 
@@ -50,22 +51,21 @@ flowchart LR
 
 ```
 civiccare/
-├── public/                 # manifest.json, sw.js, icon.svg, samples/ (drawings for demo reports)
+├── public/                 # manifest.json, sw.js, logo/ (the CivicCare logo and app icons)
 ├── src/
 │   ├── api/                # index.js facade, client.js (real REST), mockApi.js (VITE_USE_MOCK=true)
-│   ├── components/         # AppShell, Header, IssueCard, IssueSheet, CompareSlider, Journey, Milestone,
-│   │   │                   # LocationPickerMap, PhotoPicker, VoiceInputButton, NotificationBell, …
-│   │   └── street/         # The animated street on the first page
+│   ├── components/         # AppShell, Header, Footer, SignIn, Figures, Progress, DataTable, IssueSheet,
+│   │                       # LocationPickerMap, PhotoPicker, VoiceInputButton, NotificationBell, …
 │   ├── context/            # AuthContext (JWT + /auth/me check in the background), ThemeContext
 │   ├── hooks/              # useIssues, useSelectedIssue (?issue= in the address), usePhotos
 │   ├── i18n/               # en.js, hi.js, info.js (about, help, privacy, …)
 │   ├── pages/
-│   │   ├── Login.jsx
+│   │   ├── Landing.jsx     # Home page with sign-in, services, figures and time limits
 │   │   ├── PublicMap.jsx   # Clustered public map + admin heatmap
 │   │   ├── citizen/        # CitizenDashboard, ReportIssue, MyComplaints
 │   │   ├── municipal/      # MunicipalOverview, AllComplaints, AssignDepartments
 │   │   └── worker/         # WorkerTasks, CompletedJobs (electricians and field workers)
-│   ├── styles/             # tokens.css (colours, type), base, layout, components, street, pages
+│   ├── styles/             # tokens.css (colours, type), base, layout, components, pages
 │   └── utils/              # journey.js (stages, deadlines), categories.js, leafletIcons.js, offlineQueue.js, …
 ├── tests/                  # journey.test.js, i18n.test.js
 ├── server/
